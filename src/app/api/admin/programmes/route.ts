@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getDb, type SqlParam } from "@/lib/db";
 
 const olevelClauseSchema = z.object({
   subject_name: z.string().trim().min(1),
@@ -31,7 +31,7 @@ const updateProgrammeSchema = z.object({
   utme_subjects_text: z.string().max(2000).optional(),
   special_considerations_text: z.string().max(5000).optional(),
   cutoff_mark: z.number().int().min(100).max(400).nullable().optional(),
-  cutoff_type: z.string().max(60).nullable().optional(),
+  cutoff_type: z.string().max(120).nullable().optional(),
   additional_notes: z.string().max(2000).optional(),
   has_institution_override: z.boolean().optional(),
   verification_status: z
@@ -55,7 +55,7 @@ const createProgrammeSchema = z.object({
   utme_subjects_text: z.string().min(3).max(2000),
   special_considerations_text: z.string().max(5000).default(""),
   cutoff_mark: z.number().int().min(100).max(400).nullable().optional(),
-  cutoff_type: z.string().max(60).nullable().optional(),
+  cutoff_type: z.string().max(120).nullable().optional(),
   source_document: z.string().trim().max(200).default("Admin Manual Entry"),
   verification_status: z
     .enum(["Extracted", "Pending Review", "Verified", "Needs Correction", "Outdated"])
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
-  const db = getDb();
+  const db = await getDb();
   const sp = req.nextUrl.searchParams;
   const q = (sp.get("q") || "").trim().toLowerCase();
   const status = sp.get("status") || "all";
@@ -77,10 +77,12 @@ export async function GET(req: NextRequest) {
   const offset = (page - 1) * limit;
 
   const where: string[] = [];
-  const bind: unknown[] = [];
+  const bind: SqlParam[] = [];
 
   if (q) {
-    where.push("(LOWER(c.name) LIKE ? OR LOWER(i.name) LIKE ? OR LOWER(i.code) LIKE ? OR LOWER(ip.published_title) LIKE ?)");
+    where.push(
+      "(LOWER(c.name) LIKE ? OR LOWER(i.name) LIKE ? OR LOWER(i.code) LIKE ? OR LOWER(ip.published_title) LIKE ?)"
+    );
     bind.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
   }
   if (status !== "all") {
@@ -89,20 +91,16 @@ export async function GET(req: NextRequest) {
   }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
-  const total = (
-    db
-      .prepare(
-        `SELECT COUNT(*) as c
-         FROM institution_programmes ip
-         JOIN institutions i ON i.id = ip.institution_id
-         JOIN courses c ON c.id = ip.course_id
-         ${whereSql}`
-      )
-      .get(...bind) as { c: number }
-  ).c;
-
-  const items = db
-    .prepare(
+  const [totalRow, items] = await Promise.all([
+    db.queryOne<{ c: number }>(
+      `SELECT COUNT(*) as c
+       FROM institution_programmes ip
+       JOIN institutions i ON i.id = ip.institution_id
+       JOIN courses c ON c.id = ip.course_id
+       ${whereSql}`,
+      bind
+    ),
+    db.queryAll(
       `SELECT ip.id, ip.published_title, ip.qualification, ip.academic_session,
               ip.olevel_summary_text, ip.olevel_min_credits, ip.olevel_max_sittings,
               ip.utme_subjects_text, ip.direct_entry_text, ip.special_considerations_text,
@@ -126,11 +124,12 @@ export async function GET(req: NextRequest) {
                   ELSE 5
                 END,
                 ip.updated_at DESC
-       LIMIT ? OFFSET ?`
-    )
-    .all(...bind, limit, offset);
+       LIMIT ? OFFSET ?`,
+      [...bind, limit, offset]
+    ),
+  ]);
 
-  return NextResponse.json({ items, total, page, limit });
+  return NextResponse.json({ items, total: Number(totalRow?.c ?? 0), page, limit });
 }
 
 export async function POST(req: NextRequest) {
@@ -139,37 +138,38 @@ export async function POST(req: NextRequest) {
 
   const parsed = createProgrammeSchema.safeParse(await req.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid programme data." }, { status: 400 });
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid programme data." },
+      { status: 400 }
+    );
   }
 
-  const db = getDb();
+  const db = await getDb();
   const d = parsed.data;
   const now = new Date().toISOString();
 
-  const srcInfo = db
-    .prepare(
-      `INSERT INTO sources (document_filename, document_type, academic_session, section, raw_text, verification_status, processed_at)
-       VALUES (?, 'Admin Entry', ?, 'Manual Verification', ?, ?, ?)`
-    )
-    .run(d.source_document, d.academic_session, d.olevel_summary_text, d.verification_status, now);
-  const sourceId = Number(srcInfo.lastInsertRowid);
+  const srcInfo = await db.execute(
+    `INSERT INTO sources (document_filename, document_type, academic_session, section, raw_text, verification_status, processed_at)
+     VALUES (?, 'Admin Entry', ?, 'Manual Verification', ?, ?, ?)`,
+    [d.source_document, d.academic_session, d.olevel_summary_text, d.verification_status, now]
+  );
+  const sourceId = srcInfo.lastInsertRowid;
 
-  const courseRow = db
-    .prepare("SELECT f.name as faculty_name FROM courses c LEFT JOIN faculties f ON f.id = c.faculty_id WHERE c.id = ?")
-    .get(d.course_id) as { faculty_name: string } | undefined;
+  const courseRow = await db.queryOne<{ faculty_name: string }>(
+    "SELECT f.name as faculty_name FROM courses c LEFT JOIN faculties f ON f.id = c.faculty_id WHERE c.id = ?",
+    [d.course_id]
+  );
 
-  const info = db
-    .prepare(
-      `INSERT INTO institution_programmes (
-        institution_id, course_id, published_title, programme_type, faculty_name,
-        qualification, academic_session, direct_entry_text, olevel_summary_text,
-        olevel_min_credits, olevel_max_sittings, accepted_exams_json,
-        utme_subjects_text, special_considerations_text, cutoff_mark, cutoff_type,
-        additional_notes, has_institution_override, source_id, verification_status,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, 'Full-time', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?, ?, ?, ?)`
-    )
-    .run(
+  const info = await db.execute(
+    `INSERT INTO institution_programmes (
+      institution_id, course_id, published_title, programme_type, faculty_name,
+      qualification, academic_session, direct_entry_text, olevel_summary_text,
+      olevel_min_credits, olevel_max_sittings, accepted_exams_json,
+      utme_subjects_text, special_considerations_text, cutoff_mark, cutoff_type,
+      additional_notes, has_institution_override, source_id, verification_status,
+      created_at, updated_at
+    ) VALUES (?, ?, ?, 'Full-time', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?, ?, ?, ?)`,
+    [
       d.institution_id,
       d.course_id,
       d.published_title,
@@ -188,35 +188,38 @@ export async function POST(req: NextRequest) {
       sourceId,
       d.verification_status,
       now,
-      now
-    );
+      now,
+    ]
+  );
 
-  const pid = Number(info.lastInsertRowid);
+  const pid = info.lastInsertRowid;
+  const clauseBatch: Array<{ sql: string; args: SqlParam[] }> = [];
 
   if (d.olevel_clauses?.length) {
-    const stmt = db.prepare(
-      `INSERT INTO olevel_requirements (institution_programme_id, subject_name, min_grade, requirement_type, group_label, group_pick_count, source_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    );
     for (const c of d.olevel_clauses) {
-      stmt.run(pid, c.subject_name, c.min_grade, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, sourceId);
+      clauseBatch.push({
+        sql: `INSERT INTO olevel_requirements (institution_programme_id, subject_name, min_grade, requirement_type, group_label, group_pick_count, source_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [pid, c.subject_name, c.min_grade, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, sourceId],
+      });
     }
   }
   if (d.utme_clauses?.length) {
-    const stmt = db.prepare(
-      `INSERT INTO utme_requirements (institution_programme_id, subject_name, requirement_type, group_label, group_pick_count, notes, source_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    );
     for (const c of d.utme_clauses) {
-      stmt.run(pid, c.subject_name, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, c.notes ?? null, sourceId);
+      clauseBatch.push({
+        sql: `INSERT INTO utme_requirements (institution_programme_id, subject_name, requirement_type, group_label, group_pick_count, notes, source_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [pid, c.subject_name, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, c.notes ?? null, sourceId],
+      });
     }
   }
+  clauseBatch.push({
+    sql: `INSERT INTO audit_logs (entity_type, entity_id, action, changed_by, summary, new_json, created_at)
+          VALUES ('programme', ?, 'create', ?, ?, ?, ?)`,
+    args: [pid, admin.email, `Created institution programme ${d.published_title}`, JSON.stringify(d), now],
+  });
 
-  db.prepare(
-    `INSERT INTO audit_logs (entity_type, entity_id, action, changed_by, summary, new_json, created_at)
-     VALUES ('programme', ?, 'create', ?, ?, ?, ?)`
-  ).run(pid, admin.email, `Created institution programme ${d.published_title}`, JSON.stringify(d), now);
-
+  await db.batch(clauseBatch);
   return NextResponse.json({ id: pid }, { status: 201 });
 }
 
@@ -226,78 +229,92 @@ export async function PATCH(req: NextRequest) {
 
   const parsed = updateProgrammeSchema.safeParse(await req.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid update payload." }, { status: 400 });
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid update payload." },
+      { status: 400 }
+    );
   }
 
-  const db = getDb();
+  const db = await getDb();
   const { id, olevel_clauses, utme_clauses, ...fields } = parsed.data;
-  const prev = db.prepare("SELECT * FROM institution_programmes WHERE id = ?").get(id) as
-    | Record<string, unknown>
-    | undefined;
+  const prev = await db.queryOne<Record<string, unknown>>(
+    "SELECT * FROM institution_programmes WHERE id = ?",
+    [id]
+  );
   if (!prev) return NextResponse.json({ error: "Programme record not found." }, { status: 404 });
 
   const now = new Date().toISOString();
+  const statements: Array<{ sql: string; args: SqlParam[] }> = [
+    {
+      sql: `UPDATE institution_programmes
+            SET published_title = ?,
+                academic_session = ?,
+                direct_entry_text = ?,
+                olevel_summary_text = ?,
+                olevel_min_credits = ?,
+                olevel_max_sittings = ?,
+                accepted_exams_json = ?,
+                utme_subjects_text = ?,
+                special_considerations_text = ?,
+                cutoff_mark = ?,
+                cutoff_type = ?,
+                additional_notes = ?,
+                has_institution_override = ?,
+                verification_status = ?,
+                updated_at = ?
+            WHERE id = ?`,
+      args: [
+        (fields.published_title ?? prev.published_title) as SqlParam,
+        (fields.academic_session ?? prev.academic_session) as SqlParam,
+        (fields.direct_entry_text ?? prev.direct_entry_text) as SqlParam,
+        (fields.olevel_summary_text ?? prev.olevel_summary_text) as SqlParam,
+        (fields.olevel_min_credits !== undefined ? fields.olevel_min_credits : prev.olevel_min_credits) as SqlParam,
+        (fields.olevel_max_sittings !== undefined ? fields.olevel_max_sittings : prev.olevel_max_sittings) as SqlParam,
+        (fields.accepted_exams ? JSON.stringify(fields.accepted_exams) : prev.accepted_exams_json) as SqlParam,
+        (fields.utme_subjects_text ?? prev.utme_subjects_text) as SqlParam,
+        (fields.special_considerations_text ?? prev.special_considerations_text) as SqlParam,
+        (fields.cutoff_mark !== undefined ? fields.cutoff_mark : prev.cutoff_mark) as SqlParam,
+        (fields.cutoff_type !== undefined ? fields.cutoff_type : prev.cutoff_type) as SqlParam,
+        (fields.additional_notes ?? prev.additional_notes) as SqlParam,
+        fields.has_institution_override !== undefined
+          ? fields.has_institution_override
+            ? 1
+            : 0
+          : Number(prev.has_institution_override ?? 0),
+        (fields.verification_status ?? prev.verification_status) as SqlParam,
+        now,
+        id,
+      ],
+    },
+  ];
 
-  db.prepare(
-    `UPDATE institution_programmes
-     SET published_title = ?,
-         academic_session = ?,
-         direct_entry_text = ?,
-         olevel_summary_text = ?,
-         olevel_min_credits = ?,
-         olevel_max_sittings = ?,
-         accepted_exams_json = ?,
-         utme_subjects_text = ?,
-         special_considerations_text = ?,
-         cutoff_mark = ?,
-         cutoff_type = ?,
-         additional_notes = ?,
-         has_institution_override = ?,
-         verification_status = ?,
-         updated_at = ?
-     WHERE id = ?`
-  ).run(
-    fields.published_title ?? prev.published_title,
-    fields.academic_session ?? prev.academic_session,
-    fields.direct_entry_text ?? prev.direct_entry_text,
-    fields.olevel_summary_text ?? prev.olevel_summary_text,
-    fields.olevel_min_credits !== undefined ? fields.olevel_min_credits : prev.olevel_min_credits,
-    fields.olevel_max_sittings !== undefined ? fields.olevel_max_sittings : prev.olevel_max_sittings,
-    fields.accepted_exams ? JSON.stringify(fields.accepted_exams) : prev.accepted_exams_json,
-    fields.utme_subjects_text ?? prev.utme_subjects_text,
-    fields.special_considerations_text ?? prev.special_considerations_text,
-    fields.cutoff_mark !== undefined ? fields.cutoff_mark : prev.cutoff_mark,
-    fields.cutoff_type !== undefined ? fields.cutoff_type : prev.cutoff_type,
-    fields.additional_notes ?? prev.additional_notes,
-    fields.has_institution_override !== undefined
-      ? fields.has_institution_override
-        ? 1
-        : 0
-      : prev.has_institution_override,
-    fields.verification_status ?? prev.verification_status,
-    now,
-    id
-  );
+  const sourceIdVal = prev.source_id != null ? Number(prev.source_id) : null;
 
   if (olevel_clauses) {
-    db.prepare("DELETE FROM olevel_requirements WHERE institution_programme_id = ?").run(id);
-    const stmt = db.prepare(
-      `INSERT INTO olevel_requirements (institution_programme_id, subject_name, min_grade, requirement_type, group_label, group_pick_count, source_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    );
+    statements.push({
+      sql: "DELETE FROM olevel_requirements WHERE institution_programme_id = ?",
+      args: [id],
+    });
     for (const c of olevel_clauses) {
-      stmt.run(id, c.subject_name, c.min_grade, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, prev.source_id ?? null);
+      statements.push({
+        sql: `INSERT INTO olevel_requirements (institution_programme_id, subject_name, min_grade, requirement_type, group_label, group_pick_count, source_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [id, c.subject_name, c.min_grade, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, sourceIdVal],
+      });
     }
   }
 
   if (utme_clauses) {
-    db.prepare("DELETE FROM utme_requirements WHERE institution_programme_id = ?").run(id);
-    const stmt = db.prepare(
-      `INSERT INTO utme_requirements (institution_programme_id, subject_name, requirement_type, group_label, group_pick_count, notes, source_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    );
+    statements.push({
+      sql: "DELETE FROM utme_requirements WHERE institution_programme_id = ?",
+      args: [id],
+    });
     for (const c of utme_clauses) {
-      stmt.run(id, c.subject_name, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, c.notes ?? null, prev.source_id ?? null);
+      statements.push({
+        sql: `INSERT INTO utme_requirements (institution_programme_id, subject_name, requirement_type, group_label, group_pick_count, notes, source_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [id, c.subject_name, c.requirement_type, c.group_label ?? null, c.group_pick_count ?? null, c.notes ?? null, sourceIdVal],
+      });
     }
   }
 
@@ -306,18 +323,20 @@ export async function PATCH(req: NextRequest) {
       ? `status_${fields.verification_status.toLowerCase().replace(/\s+/g, "_")}`
       : "update";
 
-  db.prepare(
-    `INSERT INTO audit_logs (entity_type, entity_id, action, changed_by, summary, previous_json, new_json, created_at)
-     VALUES ('programme', ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    action,
-    admin.email,
-    `Updated programme #${id} (${String(fields.published_title ?? prev.published_title)}) -> ${String(fields.verification_status ?? prev.verification_status)}`,
-    JSON.stringify(prev),
-    JSON.stringify(fields),
-    now
-  );
+  statements.push({
+    sql: `INSERT INTO audit_logs (entity_type, entity_id, action, changed_by, summary, previous_json, new_json, created_at)
+          VALUES ('programme', ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      id,
+      action,
+      admin.email,
+      `Updated programme #${id} (${String(fields.published_title ?? prev.published_title)}) -> ${String(fields.verification_status ?? prev.verification_status)}`,
+      JSON.stringify(prev),
+      JSON.stringify(fields),
+      now,
+    ],
+  });
 
+  await db.batch(statements);
   return NextResponse.json({ ok: true });
 }

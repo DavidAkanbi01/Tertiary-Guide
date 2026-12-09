@@ -34,15 +34,16 @@ function hashSessionToken(token: string): string {
 }
 
 export async function createSession(userId: number): Promise<string> {
-  const db = getDb();
+  const db = await getDb();
   const rawToken = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashSessionToken(rawToken);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_DAYS * 86400 * 1000);
 
-  db.prepare(
-    "INSERT INTO sessions (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)"
-  ).run(userId, tokenHash, expiresAt.toISOString(), now.toISOString());
+  await db.execute(
+    "INSERT INTO sessions (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)",
+    [userId, tokenHash, expiresAt.toISOString(), now.toISOString()]
+  );
 
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
@@ -60,10 +61,10 @@ export async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (rawToken) {
-    const db = getDb();
-    db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(
-      hashSessionToken(rawToken)
-    );
+    const db = await getDb();
+    await db.execute("DELETE FROM sessions WHERE token_hash = ?", [
+      hashSessionToken(rawToken),
+    ]);
   }
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
@@ -74,29 +75,26 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!rawToken) return null;
 
-    const db = getDb();
+    const db = await getDb();
     const tokenHash = hashSessionToken(rawToken);
-    const row = db
-      .prepare(
-        `
+    const row = await db.queryOne<AuthUser & { expires_at: string }>(
+      `
         SELECT u.id, u.email, u.name, u.role, s.expires_at
         FROM sessions s
         JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ?
-      `
-      )
-      .get(tokenHash) as
-      | (AuthUser & { expires_at: string })
-      | undefined;
+      `,
+      [tokenHash]
+    );
 
     if (!row) return null;
     if (new Date(row.expires_at).getTime() < Date.now()) {
-      db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
+      await db.execute("DELETE FROM sessions WHERE token_hash = ?", [tokenHash]);
       return null;
     }
 
     return {
-      id: row.id,
+      id: Number(row.id),
       email: row.email,
       name: row.name,
       role: row.role,

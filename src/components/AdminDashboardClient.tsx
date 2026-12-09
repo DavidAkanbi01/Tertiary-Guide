@@ -60,6 +60,10 @@ interface OverviewData {
     section_count: number;
     processed_at: string;
   }>;
+  storage?: {
+    mode: "turso" | "wasm";
+    isPersistent: boolean;
+  };
 }
 
 interface ProgrammeRow {
@@ -567,6 +571,14 @@ export function AdminDashboardClient({ initialAdmin }: { initialAdmin: AdminUser
       {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && overview && (
         <div className="space-y-6">
+          {overview.storage && !overview.storage.isPersistent && (
+            <div className="rounded-xl bg-burgundy-tint/70 border border-burgundy/25 px-4 py-3 text-sm text-burgundy">
+              <strong>Read-only serverless snapshot mode:</strong> Changes apply in memory only
+              until you configure <code>TURSO_DATABASE_URL</code> and{" "}
+              <code>TURSO_AUTH_TOKEN</code> in your hosting environment variables and run{" "}
+              <code>npm run db:push-turso</code>.
+            </div>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { label: "Total Institutions", value: overview.counts.totalInstitutions, accent: "navy" },

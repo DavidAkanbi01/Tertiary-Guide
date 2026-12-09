@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { programmes, subjects } = loadProgrammesForMatching({
+    const { programmes, subjects } = await loadProgrammesForMatching({
       institutionType: parsed.data.institutionType,
       faculty: parsed.data.faculty,
     });

@@ -22,7 +22,7 @@ export default async function InstitutionsPage({
   const initialOwnership = sp.ownership || "all";
   const initialPage = Math.max(1, Number(sp.page || "1"));
 
-  const data = searchInstitutions({
+  const data = await searchInstitutions({
     q: initialQuery,
     state: initialState,
     institutionType: initialType,

@@ -21,7 +21,7 @@ AdmitPath is a data-driven Nigerian academic pathway and subject combination dis
    - Decoupled from UI components and verified with automated Vitest unit tests (`src/lib/__tests__/matching.test.ts`).
    - Evaluates each institution-programme independently, normalizes subject aliases while keeping distinct subjects strictly separate (`Mathematics` ≠ `Further Mathematics`, `English Language` ≠ `Literature in English`), and returns plain-English explanations for every pathway.
 4. **Full-Stack Web Application (`src/app/`)**
-   - Built with **Next.js 15 (App Router, TypeScript)**, **Tailwind CSS v4**, and **`better-sqlite3`**.
+   - Built with **Next.js 15 (App Router, TypeScript)**, **Tailwind CSS v4**, and **`@libsql/client/web` (Turso HTTP/WebSocket)** with a pure-WebAssembly **`sql.js`** fallback — zero native C++ addons or `GLIBC` dependencies, compatible with Netlify serverless functions out of the box.
    - Styled directly from the **AdmitPath UI Blueprint** (`Plus Jakarta Sans`, Navy `#102A43`, Burgundy `#6D1F3A`, Warm Ground `#F7F5F2`).
    - Includes a protected **Admin Dashboard (`/admin`)** for verifying records, editing institution-specific requirements, managing institutions/courses/subjects, marking outdated records, and bulk-importing structured JSON datasets with full audit logging.
 
@@ -42,10 +42,20 @@ cp .env.example .env.local
 
 | Variable | Description | Default |
 | :--- | :--- | :--- |
-| `DATABASE_PATH` | Path to SQLite database file | `./data/admitpath.db` |
+| `TURSO_DATABASE_URL` | Turso libSQL URL (`libsql://...`) for persistent serverless production writes | Optional (falls back to bundled `data/admitpath.db` via `sql.js`) |
+| `TURSO_AUTH_TOKEN` | Turso authentication token | Optional |
+| `DATABASE_PATH` | Local SQLite database file path (when `TURSO_DATABASE_URL` is unset) | `./data/admitpath.db` |
 | `ADMIN_EMAIL` | Initial admin email seeded by `seed_db.py` | `admin@admitpath.ng` |
 | `ADMIN_PASSWORD` | Initial admin password seeded by `seed_db.py` | `AdmitPathAdmin2026!` |
 | `SESSION_SECRET` | HMAC secret for signing session tokens | Dev fallback (set a strong secret in production) |
+
+### Deploying to Netlify + Turso (Persistent Writes)
+1. Connect the repository to Netlify (build settings are pre-configured in `netlify.toml`).
+2. Even before configuring Turso, the site runs immediately on Netlify using the bundled `data/admitpath.db` snapshot via pure-WebAssembly `sql.js` (zero native binaries).
+3. To enable durable Admin Dashboard writes & user accounts in production:
+   - Create a Turso database (`turso db create admitpath`) and generate a token (`turso db tokens create admitpath`).
+   - Run `TURSO_DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npm run db:push-turso` to migrate & seed all records into Turso.
+   - Add `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, and `SESSION_SECRET` in Netlify Environment Variables (Functions & Builds scope) and trigger a redeploy.
 
 ### 2. Install Dependencies
 ```bash

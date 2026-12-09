@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
     const page = Number(sp.get("page") || "1");
     const limit = Number(sp.get("limit") || "24");
 
-    const data = searchInstitutions({ q, state, institutionType, ownership, page, limit });
+    const data = await searchInstitutions({ q, state, institutionType, ownership, page, limit });
     return NextResponse.json(data);
   } catch (err) {
     console.error("GET /api/institutions error:", err);

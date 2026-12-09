@@ -15,7 +15,7 @@ export default async function CoursesPage({
   const initialInstitutionType = sp.institutionType || "all";
   const initialPage = Math.max(1, Number(sp.page || "1"));
 
-  const initialData = searchCourses({
+  const initialData = await searchCourses({
     q: initialQuery,
     faculty: initialFaculty,
     institutionType: initialInstitutionType,

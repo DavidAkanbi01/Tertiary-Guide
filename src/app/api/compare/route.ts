@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ programmes: [] });
     }
 
-    const programmes = getProgrammesByIds(ids);
+    const programmes = await getProgrammesByIds(ids);
     return NextResponse.json({ programmes });
   } catch (err) {
     console.error("GET /api/compare error:", err);

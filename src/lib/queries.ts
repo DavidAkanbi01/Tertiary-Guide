@@ -1,4 +1,4 @@
-import { getDb, buildFtsQuery } from "./db";
+import { getDb, buildFtsQuery, type SqlParam } from "./db";
 import type {
   ProgrammeRequirementRecord,
   SubjectDictionaryItem,
@@ -87,58 +87,59 @@ export interface ProgrammeDetail {
   }>;
 }
 
-export function getPlatformSummaryStats() {
-  const db = getDb();
-  const totalInstitutions = (db.prepare("SELECT COUNT(*) as c FROM institutions").get() as { c: number }).c;
-  const totalCourses = (db.prepare("SELECT COUNT(*) as c FROM courses").get() as { c: number }).c;
-  const totalProgrammes = (db.prepare("SELECT COUNT(*) as c FROM institution_programmes").get() as { c: number }).c;
-  const totalSources = (db.prepare("SELECT COUNT(*) as c FROM sources").get() as { c: number }).c;
-  const withOverrides = (db.prepare("SELECT COUNT(*) as c FROM institution_programmes WHERE has_institution_override = 1").get() as { c: number }).c;
-
-  const byType = db
-    .prepare(
+export async function getPlatformSummaryStats() {
+  const db = await getDb();
+  const [instRow, courseRow, progRow, srcRow, ovRow, byType] = await Promise.all([
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM institutions"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM courses"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM institution_programmes"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM sources"),
+    db.queryOne<{ c: number }>(
+      "SELECT COUNT(*) as c FROM institution_programmes WHERE has_institution_override = 1"
+    ),
+    db.queryAll<{ institution_type: string; ownership: string; count: number }>(
       `SELECT institution_type, ownership, COUNT(*) as count
        FROM institutions
        GROUP BY institution_type, ownership`
-    )
-    .all() as Array<{ institution_type: string; ownership: string; count: number }>;
+    ),
+  ]);
 
   return {
-    totalInstitutions,
-    totalCourses,
-    totalProgrammes,
-    totalSources,
-    withOverrides,
-    byType,
+    totalInstitutions: Number(instRow?.c ?? 0),
+    totalCourses: Number(courseRow?.c ?? 0),
+    totalProgrammes: Number(progRow?.c ?? 0),
+    totalSources: Number(srcRow?.c ?? 0),
+    withOverrides: Number(ovRow?.c ?? 0),
+    byType: byType.map((r) => ({ ...r, count: Number(r.count) })),
   };
 }
 
-export function searchCourses(params: {
+export async function searchCourses(params: {
   q?: string;
   faculty?: string;
   institutionType?: string;
   page?: number;
   limit?: number;
-}): { items: CourseListItem[]; total: number; faculties: string[] } {
-  const db = getDb();
+}): Promise<{ items: CourseListItem[]; total: number; faculties: string[] }> {
+  const db = await getDb();
   const page = Math.max(1, params.page || 1);
   const limit = Math.min(50, Math.max(1, params.limit || 24));
   const offset = (page - 1) * limit;
 
   const where: string[] = [];
-  const bind: unknown[] = [];
+  const bind: SqlParam[] = [];
 
   if (params.q && params.q.trim()) {
     const q = params.q.trim();
-    const fts = buildFtsQuery(q);
+    const fts = db.mode === "turso" ? buildFtsQuery(q) : "";
     if (fts) {
       where.push(
         "(c.id IN (SELECT rowid FROM courses_fts WHERE courses_fts MATCH ?) OR LOWER(c.name) LIKE ? OR LOWER(c.aliases_json) LIKE ?)"
       );
       bind.push(fts, `%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`);
     } else {
-      where.push("(LOWER(c.name) LIKE ? OR LOWER(c.aliases_json) LIKE ?)");
-      bind.push(`%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`);
+      where.push("(LOWER(c.name) LIKE ? OR LOWER(c.aliases_json) LIKE ? OR LOWER(COALESCE(f.name,'')) LIKE ?)");
+      bind.push(`%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`);
     }
   }
 
@@ -156,17 +157,15 @@ export function searchCourses(params: {
 
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
-  const totalRow = db
-    .prepare(
+  const [totalRow, rows, facultyRows] = await Promise.all([
+    db.queryOne<{ total: number }>(
       `SELECT COUNT(*) as total
        FROM courses c
        LEFT JOIN faculties f ON f.id = c.faculty_id
-       ${whereSql}`
-    )
-    .get(...bind) as { total: number };
-
-  const rows = db
-    .prepare(
+       ${whereSql}`,
+      bind
+    ),
+    db.queryAll<Omit<CourseListItem, "aliases"> & { aliases_json: string }>(
       `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
               c.qualification, c.description, c.aliases_json,
               (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
@@ -174,28 +173,26 @@ export function searchCourses(params: {
        LEFT JOIN faculties f ON f.id = c.faculty_id
        ${whereSql}
        ORDER BY institution_count DESC, c.name ASC
-       LIMIT ? OFFSET ?`
-    )
-    .all(...bind, limit, offset) as Array<
-    Omit<CourseListItem, "aliases"> & { aliases_json: string }
-  >;
-
-  const faculties = (
-    db.prepare("SELECT name FROM faculties ORDER BY name ASC").all() as Array<{ name: string }>
-  ).map((r) => r.name);
+       LIMIT ? OFFSET ?`,
+      [...bind, limit, offset]
+    ),
+    db.queryAll<{ name: string }>("SELECT name FROM faculties ORDER BY name ASC"),
+  ]);
 
   return {
     items: rows.map((r) => ({
       ...r,
+      id: Number(r.id),
+      institution_count: Number(r.institution_count),
       aliases: safeJsonParse<string[]>(r.aliases_json, []),
     })),
-    total: totalRow.total,
-    faculties,
+    total: Number(totalRow?.total ?? 0),
+    faculties: facultyRows.map((r) => r.name),
   };
 }
 
-export function getPopularCourses(limit = 10): CourseListItem[] {
-  const db = getDb();
+export async function getPopularCourses(limit = 10): Promise<CourseListItem[]> {
+  const db = await getDb();
   const preferredSlugs = [
     "computer-science",
     "medicine-and-surgery",
@@ -210,38 +207,32 @@ export function getPopularCourses(limit = 10): CourseListItem[] {
     "aerospace-engineering",
   ];
   const placeholders = preferredSlugs.map(() => "?").join(",");
-  const rows = db
-    .prepare(
+  const rows = await db.queryAll<Omit<CourseListItem, "aliases"> & { aliases_json: string }>(
+    `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
+            c.qualification, c.description, c.aliases_json,
+            (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
+     FROM courses c
+     LEFT JOIN faculties f ON f.id = c.faculty_id
+     WHERE c.slug IN (${placeholders})
+     ORDER BY institution_count DESC
+     LIMIT ?`,
+    [...preferredSlugs, limit]
+  );
+
+  if (rows.length < limit) {
+    const existingIds = new Set(rows.map((r) => Number(r.id)));
+    const fallback = await db.queryAll<Omit<CourseListItem, "aliases"> & { aliases_json: string }>(
       `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
               c.qualification, c.description, c.aliases_json,
               (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
        FROM courses c
        LEFT JOIN faculties f ON f.id = c.faculty_id
-       WHERE c.slug IN (${placeholders})
        ORDER BY institution_count DESC
-       LIMIT ?`
-    )
-    .all(...preferredSlugs, limit) as Array<
-    Omit<CourseListItem, "aliases"> & { aliases_json: string }
-  >;
-
-  if (rows.length < limit) {
-    const existingIds = new Set(rows.map((r) => r.id));
-    const fallback = db
-      .prepare(
-        `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
-                c.qualification, c.description, c.aliases_json,
-                (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
-         FROM courses c
-         LEFT JOIN faculties f ON f.id = c.faculty_id
-         ORDER BY institution_count DESC
-         LIMIT ?`
-      )
-      .all(limit + rows.length) as Array<
-      Omit<CourseListItem, "aliases"> & { aliases_json: string }
-    >;
+       LIMIT ?`,
+      [limit + rows.length]
+    );
     for (const r of fallback) {
-      if (!existingIds.has(r.id) && rows.length < limit) {
+      if (!existingIds.has(Number(r.id)) && rows.length < limit) {
         rows.push(r);
       }
     }
@@ -249,39 +240,38 @@ export function getPopularCourses(limit = 10): CourseListItem[] {
 
   return rows.map((r) => ({
     ...r,
+    id: Number(r.id),
+    institution_count: Number(r.institution_count),
     aliases: safeJsonParse<string[]>(r.aliases_json, []),
   }));
 }
 
-export function getCourseBySlug(
+export async function getCourseBySlug(
   slug: string,
   filters?: { state?: string; ownership?: string; institutionType?: string }
 ) {
-  const db = getDb();
-  const course = db
-    .prepare(
-      `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
-              c.qualification, c.description, c.aliases_json
-       FROM courses c
-       LEFT JOIN faculties f ON f.id = c.faculty_id
-       WHERE c.slug = ?`
-    )
-    .get(slug) as
-    | {
-        id: number;
-        name: string;
-        slug: string;
-        faculty_name: string;
-        qualification: string;
-        description: string;
-        aliases_json: string;
-      }
-    | undefined;
+  const db = await getDb();
+  const course = await db.queryOne<{
+    id: number;
+    name: string;
+    slug: string;
+    faculty_name: string;
+    qualification: string;
+    description: string;
+    aliases_json: string;
+  }>(
+    `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
+            c.qualification, c.description, c.aliases_json
+     FROM courses c
+     LEFT JOIN faculties f ON f.id = c.faculty_id
+     WHERE c.slug = ?`,
+    [slug]
+  );
 
   if (!course) return null;
 
   const where = ["ip.course_id = ?"];
-  const bind: unknown[] = [course.id];
+  const bind: SqlParam[] = [Number(course.id)];
 
   if (filters?.state && filters.state !== "all") {
     where.push("i.state = ?");
@@ -296,8 +286,30 @@ export function getCourseBySlug(
     bind.push(filters.institutionType);
   }
 
-  const programmes = db
-    .prepare(
+  const [programmes, stateRows, relatedCourses] = await Promise.all([
+    db.queryAll<{
+      id: number;
+      published_title: string;
+      programme_type: string;
+      qualification: string;
+      academic_session: string;
+      olevel_min_credits: number | null;
+      olevel_max_sittings: number | null;
+      olevel_summary_text: string;
+      utme_subjects_text: string;
+      cutoff_mark: number | null;
+      has_institution_override: number;
+      verification_status: string;
+      institution_id: number;
+      institution_name: string;
+      institution_slug: string;
+      institution_code: string;
+      institution_type: string;
+      ownership: string;
+      state: string;
+      location: string;
+      source_filename: string;
+    }>(
       `SELECT ip.id, ip.published_title, ip.programme_type, ip.qualification,
               ip.academic_session, ip.olevel_min_credits, ip.olevel_max_sittings,
               ip.olevel_summary_text, ip.utme_subjects_text, ip.cutoff_mark,
@@ -311,169 +323,157 @@ export function getCourseBySlug(
        WHERE ${where.join(" AND ")}
        ORDER BY ip.has_institution_override DESC,
                 CASE i.ownership WHEN 'Federal' THEN 1 WHEN 'State' THEN 2 WHEN 'Private' THEN 3 ELSE 4 END,
-                i.name ASC`
-    )
-    .all(...bind) as Array<{
-    id: number;
-    published_title: string;
-    programme_type: string;
-    qualification: string;
-    academic_session: string;
-    olevel_min_credits: number | null;
-    olevel_max_sittings: number | null;
-    olevel_summary_text: string;
-    utme_subjects_text: string;
-    cutoff_mark: number | null;
-    has_institution_override: number;
-    verification_status: string;
-    institution_id: number;
-    institution_name: string;
-    institution_slug: string;
-    institution_code: string;
-    institution_type: string;
-    ownership: string;
-    state: string;
-    location: string;
-    source_filename: string;
-  }>;
-
-  const availableStates = (
-    db
-      .prepare(
-        `SELECT DISTINCT i.state
-         FROM institution_programmes ip
-         JOIN institutions i ON i.id = ip.institution_id
-         WHERE ip.course_id = ? AND i.state != 'Not in supplied documents'
-         ORDER BY i.state ASC`
-      )
-      .all(course.id) as Array<{ state: string }>
-  ).map((r) => r.state);
-
-  const relatedCourses = db
-    .prepare(
+                i.name ASC`,
+      bind
+    ),
+    db.queryAll<{ state: string }>(
+      `SELECT DISTINCT i.state
+       FROM institution_programmes ip
+       JOIN institutions i ON i.id = ip.institution_id
+       WHERE ip.course_id = ? AND i.state != 'Not in supplied documents'
+       ORDER BY i.state ASC`,
+      [Number(course.id)]
+    ),
+    db.queryAll<{ id: number; name: string; slug: string; institution_count: number }>(
       `SELECT c.id, c.name, c.slug,
               (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
        FROM courses c
        JOIN faculties f ON f.id = c.faculty_id
        WHERE f.name = ? AND c.id != ?
        ORDER BY institution_count DESC
-       LIMIT 6`
-    )
-    .all(course.faculty_name, course.id) as Array<{
-    id: number;
-    name: string;
-    slug: string;
-    institution_count: number;
-  }>;
+       LIMIT 6`,
+      [course.faculty_name, Number(course.id)]
+    ),
+  ]);
 
   return {
     course: {
       ...course,
+      id: Number(course.id),
       aliases: safeJsonParse<string[]>(course.aliases_json, []),
     },
     programmes: programmes.map((p) => ({
       ...p,
+      id: Number(p.id),
+      institution_id: Number(p.institution_id),
+      olevel_min_credits: p.olevel_min_credits != null ? Number(p.olevel_min_credits) : null,
+      olevel_max_sittings: p.olevel_max_sittings != null ? Number(p.olevel_max_sittings) : null,
+      cutoff_mark: p.cutoff_mark != null ? Number(p.cutoff_mark) : null,
       has_institution_override: Boolean(p.has_institution_override),
     })),
-    availableStates,
-    relatedCourses,
+    availableStates: stateRows.map((r) => r.state),
+    relatedCourses: relatedCourses.map((rc) => ({
+      ...rc,
+      id: Number(rc.id),
+      institution_count: Number(rc.institution_count),
+    })),
   };
 }
 
-export function getProgrammeById(id: number): ProgrammeDetail | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT ip.*,
-              i.name as institution_name, i.slug as institution_slug, i.code as institution_code,
-              i.institution_type, i.ownership, i.state, i.location, i.website,
-              c.name as course_name, c.slug as course_slug,
-              COALESCE(s.document_filename, 'Not supplied') as source_filename,
-              COALESCE(s.document_type, '') as source_type,
-              s.page_number as source_page,
-              s.page_end as source_page_end,
-              COALESCE(s.section, '') as source_section,
-              COALESCE(s.raw_text, '') as source_raw_text,
-              COALESCE(s.processed_at, '') as source_processed_at
-       FROM institution_programmes ip
-       JOIN institutions i ON i.id = ip.institution_id
-       JOIN courses c ON c.id = ip.course_id
-       LEFT JOIN sources s ON s.id = ip.source_id
-       WHERE ip.id = ?`
-    )
-    .get(id) as (Omit<ProgrammeDetail, "accepted_exams" | "has_institution_override" | "utme_clauses" | "olevel_clauses"> & {
-    accepted_exams_json: string;
-    has_institution_override: number;
-  }) | undefined;
+export async function getProgrammeById(id: number): Promise<ProgrammeDetail | null> {
+  const db = await getDb();
+  const row = await db.queryOne<
+    Omit<
+      ProgrammeDetail,
+      "accepted_exams" | "has_institution_override" | "utme_clauses" | "olevel_clauses"
+    > & {
+      accepted_exams_json: string;
+      has_institution_override: number;
+    }
+  >(
+    `SELECT ip.*,
+            i.name as institution_name, i.slug as institution_slug, i.code as institution_code,
+            i.institution_type, i.ownership, i.state, i.location, i.website,
+            c.name as course_name, c.slug as course_slug,
+            COALESCE(s.document_filename, 'Not supplied') as source_filename,
+            COALESCE(s.document_type, '') as source_type,
+            s.page_number as source_page,
+            s.page_end as source_page_end,
+            COALESCE(s.section, '') as source_section,
+            COALESCE(s.raw_text, '') as source_raw_text,
+            COALESCE(s.processed_at, '') as source_processed_at
+     FROM institution_programmes ip
+     JOIN institutions i ON i.id = ip.institution_id
+     JOIN courses c ON c.id = ip.course_id
+     LEFT JOIN sources s ON s.id = ip.source_id
+     WHERE ip.id = ?`,
+    [id]
+  );
 
   if (!row) return null;
 
-  const utmeClauses = db
-    .prepare(
+  const [utmeClauses, olevelClauses] = await Promise.all([
+    db.queryAll<ProgrammeDetail["utme_clauses"][number]>(
       `SELECT id, subject_name, requirement_type, group_label, group_pick_count, notes
        FROM utme_requirements
        WHERE institution_programme_id = ?
-       ORDER BY CASE requirement_type WHEN 'compulsory' THEN 0 ELSE 1 END, id ASC`
-    )
-    .all(id) as ProgrammeDetail["utme_clauses"];
-
-  const olevelClauses = db
-    .prepare(
+       ORDER BY CASE requirement_type WHEN 'compulsory' THEN 0 ELSE 1 END, id ASC`,
+      [id]
+    ),
+    db.queryAll<ProgrammeDetail["olevel_clauses"][number]>(
       `SELECT id, subject_name, min_grade, requirement_type, group_label, group_pick_count, notes
        FROM olevel_requirements
        WHERE institution_programme_id = ?
-       ORDER BY CASE requirement_type WHEN 'compulsory' THEN 0 ELSE 1 END, id ASC`
-    )
-    .all(id) as ProgrammeDetail["olevel_clauses"];
+       ORDER BY CASE requirement_type WHEN 'compulsory' THEN 0 ELSE 1 END, id ASC`,
+      [id]
+    ),
+  ]);
 
   return {
     ...row,
+    id: Number(row.id),
+    institution_id: Number(row.institution_id),
+    course_id: Number(row.course_id),
+    olevel_min_credits: row.olevel_min_credits != null ? Number(row.olevel_min_credits) : null,
+    olevel_max_sittings: row.olevel_max_sittings != null ? Number(row.olevel_max_sittings) : null,
+    cutoff_mark: row.cutoff_mark != null ? Number(row.cutoff_mark) : null,
+    source_id: row.source_id != null ? Number(row.source_id) : null,
+    source_page: row.source_page != null ? Number(row.source_page) : null,
+    source_page_end: row.source_page_end != null ? Number(row.source_page_end) : null,
     accepted_exams: safeJsonParse<string[]>(row.accepted_exams_json, ["WAEC", "NECO"]),
     has_institution_override: Boolean(row.has_institution_override),
-    utme_clauses: utmeClauses,
-    olevel_clauses: olevelClauses,
+    utme_clauses: utmeClauses.map((u) => ({ ...u, id: Number(u.id) })),
+    olevel_clauses: olevelClauses.map((o) => ({ ...o, id: Number(o.id) })),
   };
 }
 
-export function getProgrammesByIds(ids: number[]): ProgrammeDetail[] {
-  return ids
-    .slice(0, 6)
-    .map((id) => getProgrammeById(id))
-    .filter((p): p is ProgrammeDetail => p !== null);
+export async function getProgrammesByIds(ids: number[]): Promise<ProgrammeDetail[]> {
+  const results = await Promise.all(ids.slice(0, 6).map((id) => getProgrammeById(id)));
+  return results.filter((p): p is ProgrammeDetail => p !== null);
 }
 
-export function searchInstitutions(params: {
+export async function searchInstitutions(params: {
   q?: string;
   state?: string;
   institutionType?: string;
   ownership?: string;
   page?: number;
   limit?: number;
-}): {
+}): Promise<{
   items: InstitutionListItem[];
   total: number;
   states: string[];
   types: string[];
-} {
-  const db = getDb();
+}> {
+  const db = await getDb();
   const page = Math.max(1, params.page || 1);
   const limit = Math.min(50, Math.max(1, params.limit || 24));
   const offset = (page - 1) * limit;
 
   const where: string[] = [];
-  const bind: unknown[] = [];
+  const bind: SqlParam[] = [];
 
   if (params.q && params.q.trim()) {
     const q = params.q.trim();
-    const fts = buildFtsQuery(q);
+    const fts = db.mode === "turso" ? buildFtsQuery(q) : "";
     if (fts) {
       where.push(
         "(i.id IN (SELECT rowid FROM institutions_fts WHERE institutions_fts MATCH ?) OR LOWER(i.name) LIKE ? OR LOWER(i.code) LIKE ?)"
       );
       bind.push(fts, `%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`);
     } else {
-      where.push("(LOWER(i.name) LIKE ? OR LOWER(i.code) LIKE ?)");
-      bind.push(`%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`);
+      where.push("(LOWER(i.name) LIKE ? OR LOWER(i.code) LIKE ? OR LOWER(i.state) LIKE ?)");
+      bind.push(`%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`, `%${q.toLowerCase()}%`);
     }
   }
   if (params.state && params.state !== "all") {
@@ -491,12 +491,12 @@ export function searchInstitutions(params: {
 
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
-  const totalRow = db
-    .prepare(`SELECT COUNT(*) as total FROM institutions i ${whereSql}`)
-    .get(...bind) as { total: number };
-
-  const items = db
-    .prepare(
+  const [totalRow, items, stateRows, typeRows] = await Promise.all([
+    db.queryOne<{ total: number }>(
+      `SELECT COUNT(*) as total FROM institutions i ${whereSql}`,
+      bind
+    ),
+    db.queryAll<InstitutionListItem>(
       `SELECT i.id, i.code, i.name, i.slug, i.institution_type, i.ownership,
               i.state, i.location, i.website, i.verification_status,
               (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.institution_id = i.id) as programme_count
@@ -504,64 +504,48 @@ export function searchInstitutions(params: {
        ${whereSql}
        ORDER BY CASE WHEN i.state = 'Not in supplied documents' THEN 1 ELSE 0 END,
                 programme_count DESC, i.name ASC
-       LIMIT ? OFFSET ?`
-    )
-    .all(...bind, limit, offset) as InstitutionListItem[];
+       LIMIT ? OFFSET ?`,
+      [...bind, limit, offset]
+    ),
+    db.queryAll<{ state: string }>(
+      "SELECT DISTINCT state FROM institutions WHERE state != 'Not in supplied documents' ORDER BY state ASC"
+    ),
+    db.queryAll<{ institution_type: string }>(
+      "SELECT DISTINCT institution_type FROM institutions ORDER BY institution_type ASC"
+    ),
+  ]);
 
-  const states = (
-    db
-      .prepare(
-        "SELECT DISTINCT state FROM institutions WHERE state != 'Not in supplied documents' ORDER BY state ASC"
-      )
-      .all() as Array<{ state: string }>
-  ).map((r) => r.state);
-
-  const types = (
-    db
-      .prepare("SELECT DISTINCT institution_type FROM institutions ORDER BY institution_type ASC")
-      .all() as Array<{ institution_type: string }>
-  ).map((r) => r.institution_type);
-
-  return { items, total: totalRow.total, states, types };
+  return {
+    items: items.map((i) => ({
+      ...i,
+      id: Number(i.id),
+      programme_count: Number(i.programme_count),
+    })),
+    total: Number(totalRow?.total ?? 0),
+    states: stateRows.map((r) => r.state),
+    types: typeRows.map((r) => r.institution_type),
+  };
 }
 
-export function getInstitutionBySlug(slug: string) {
-  const db = getDb();
-  const institution = db
-    .prepare("SELECT * FROM institutions WHERE slug = ?")
-    .get(slug) as
-    | {
-        id: number;
-        code: string;
-        name: string;
-        slug: string;
-        institution_type: string;
-        ownership: string;
-        state: string;
-        location: string;
-        website: string;
-        description: string;
-        verification_status: string;
-      }
-    | undefined;
+export async function getInstitutionBySlug(slug: string) {
+  const db = await getDb();
+  const institution = await db.queryOne<{
+    id: number;
+    code: string;
+    name: string;
+    slug: string;
+    institution_type: string;
+    ownership: string;
+    state: string;
+    location: string;
+    website: string;
+    description: string;
+    verification_status: string;
+  }>("SELECT * FROM institutions WHERE slug = ?", [slug]);
 
   if (!institution) return null;
 
-  const programmes = db
-    .prepare(
-      `SELECT ip.id, ip.published_title, ip.faculty_name, ip.qualification,
-              ip.academic_session, ip.utme_subjects_text, ip.olevel_summary_text,
-              ip.olevel_min_credits, ip.cutoff_mark, ip.has_institution_override,
-              ip.verification_status,
-              c.name as course_name, c.slug as course_slug,
-              COALESCE(s.document_filename, 'Not supplied') as source_filename
-       FROM institution_programmes ip
-       JOIN courses c ON c.id = ip.course_id
-       LEFT JOIN sources s ON s.id = ip.source_id
-       WHERE ip.institution_id = ?
-       ORDER BY ip.faculty_name ASC, c.name ASC`
-    )
-    .all(institution.id) as Array<{
+  const programmes = await db.queryAll<{
     id: number;
     published_title: string;
     faculty_name: string;
@@ -576,56 +560,68 @@ export function getInstitutionBySlug(slug: string) {
     course_name: string;
     course_slug: string;
     source_filename: string;
-  }>;
+  }>(
+    `SELECT ip.id, ip.published_title, ip.faculty_name, ip.qualification,
+            ip.academic_session, ip.utme_subjects_text, ip.olevel_summary_text,
+            ip.olevel_min_credits, ip.cutoff_mark, ip.has_institution_override,
+            ip.verification_status,
+            c.name as course_name, c.slug as course_slug,
+            COALESCE(s.document_filename, 'Not supplied') as source_filename
+     FROM institution_programmes ip
+     JOIN courses c ON c.id = ip.course_id
+     LEFT JOIN sources s ON s.id = ip.source_id
+     WHERE ip.institution_id = ?
+     ORDER BY ip.faculty_name ASC, c.name ASC`,
+    [Number(institution.id)]
+  );
 
   return {
-    institution,
+    institution: { ...institution, id: Number(institution.id) },
     programmes: programmes.map((p) => ({
       ...p,
+      id: Number(p.id),
+      olevel_min_credits: p.olevel_min_credits != null ? Number(p.olevel_min_credits) : null,
+      cutoff_mark: p.cutoff_mark != null ? Number(p.cutoff_mark) : null,
       has_institution_override: Boolean(p.has_institution_override),
     })),
   };
 }
 
-export function getAllSubjects(): Array<{
-  id: number;
-  name: string;
-  slug: string;
-  category: string;
-  aliases: string[];
-}> {
-  const db = getDb();
-  const rows = db
-    .prepare("SELECT id, name, slug, category, aliases_json FROM subjects ORDER BY category ASC, name ASC")
-    .all() as Array<{
+export async function getAllSubjects(): Promise<
+  Array<{
+    id: number;
+    name: string;
+    slug: string;
+    category: string;
+    aliases: string[];
+  }>
+> {
+  const db = await getDb();
+  const rows = await db.queryAll<{
     id: number;
     name: string;
     slug: string;
     category: string;
     aliases_json: string;
-  }>;
+  }>("SELECT id, name, slug, category, aliases_json FROM subjects ORDER BY category ASC, name ASC");
   return rows.map((r) => ({
     ...r,
+    id: Number(r.id),
     aliases: safeJsonParse<string[]>(r.aliases_json, []),
   }));
 }
 
-/**
- * Load programmes and structured O'Level clauses for the matching engine.
- * Optional filters keep queries ultra-fast and focused when the student filters
- * by institution type or faculty.
- */
-export function loadProgrammesForMatching(filters?: {
+export async function loadProgrammesForMatching(filters?: {
   institutionType?: string;
   faculty?: string;
-}): {
+}): Promise<{
   programmes: ProgrammeRequirementRecord[];
   subjects: SubjectDictionaryItem[];
-} {
-  const db = getDb();
+}> {
+  const db = await getDb();
 
   const where = ["ip.verification_status != 'Rejected'", "ip.verification_status != 'Outdated'"];
-  const bind: unknown[] = [];
+  const bind: SqlParam[] = [];
 
   if (filters?.institutionType && filters.institutionType !== "all") {
     where.push("i.institution_type = ?");
@@ -636,8 +632,13 @@ export function loadProgrammesForMatching(filters?: {
     bind.push(filters.faculty);
   }
 
-  const progRows = db
-    .prepare(
+  const [progRows, clauseRows, allSubjects] = await Promise.all([
+    db.queryAll<
+      Omit<ProgrammeRequirementRecord, "acceptedExams" | "hasInstitutionOverride" | "olevelClauses"> & {
+        accepted_exams_json: string;
+        has_institution_override: number;
+      }
+    >(
       `SELECT ip.id as programmeId,
               ip.course_id as courseId,
               c.name as courseName,
@@ -665,51 +666,51 @@ export function loadProgrammesForMatching(filters?: {
        JOIN institutions i ON i.id = ip.institution_id
        JOIN courses c ON c.id = ip.course_id
        LEFT JOIN sources s ON s.id = ip.source_id
-       WHERE ${where.join(" AND ")}`
-    )
-    .all(...bind) as Array<
-    Omit<ProgrammeRequirementRecord, "acceptedExams" | "hasInstitutionOverride" | "olevelClauses"> & {
-      accepted_exams_json: string;
-      has_institution_override: number;
-    }
-  >;
-
-  const clauseRows = db
-    .prepare(
+       WHERE ${where.join(" AND ")}`,
+      bind
+    ),
+    db.queryAll<{
+      institution_programme_id: number;
+      subject_name: string;
+      min_grade: string;
+      requirement_type: "compulsory" | "choice_group";
+      group_label: string | null;
+      group_pick_count: number | null;
+    }>(
       `SELECT institution_programme_id, subject_name, min_grade, requirement_type, group_label, group_pick_count
        FROM olevel_requirements`
-    )
-    .all() as Array<{
-    institution_programme_id: number;
-    subject_name: string;
-    min_grade: string;
-    requirement_type: "compulsory" | "choice_group";
-    group_label: string | null;
-    group_pick_count: number | null;
-  }>;
+    ),
+    getAllSubjects(),
+  ]);
 
   const clausesByProg = new Map<number, ProgrammeRequirementRecord["olevelClauses"]>();
   for (const cr of clauseRows) {
-    if (!clausesByProg.has(cr.institution_programme_id)) {
-      clausesByProg.set(cr.institution_programme_id, []);
+    const pid = Number(cr.institution_programme_id);
+    if (!clausesByProg.has(pid)) {
+      clausesByProg.set(pid, []);
     }
-    clausesByProg.get(cr.institution_programme_id)!.push({
+    clausesByProg.get(pid)!.push({
       subjectName: cr.subject_name,
       minGrade: cr.min_grade,
       requirementType: cr.requirement_type,
       groupLabel: cr.group_label,
-      groupPickCount: cr.group_pick_count,
+      groupPickCount: cr.group_pick_count != null ? Number(cr.group_pick_count) : null,
     });
   }
 
   const programmes: ProgrammeRequirementRecord[] = progRows.map((p) => ({
     ...p,
+    programmeId: Number(p.programmeId),
+    courseId: Number(p.courseId),
+    institutionId: Number(p.institutionId),
+    olevelMinCredits: p.olevelMinCredits != null ? Number(p.olevelMinCredits) : null,
+    olevelMaxSittings: p.olevelMaxSittings != null ? Number(p.olevelMaxSittings) : null,
     acceptedExams: safeJsonParse<string[]>(p.accepted_exams_json, ["WAEC", "NECO"]),
     hasInstitutionOverride: Boolean(p.has_institution_override),
-    olevelClauses: clausesByProg.get(p.programmeId) ?? [],
+    olevelClauses: clausesByProg.get(Number(p.programmeId)) ?? [],
   }));
 
-  const subjects = getAllSubjects().map((s) => ({
+  const subjects = allSubjects.map((s) => ({
     name: s.name,
     aliases: s.aliases,
   }));

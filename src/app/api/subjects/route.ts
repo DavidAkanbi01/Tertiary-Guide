@@ -3,7 +3,7 @@ import { getAllSubjects } from "@/lib/queries";
 
 export async function GET() {
   try {
-    const subjects = getAllSubjects();
+    const subjects = await getAllSubjects();
     return NextResponse.json({ subjects });
   } catch (err) {
     console.error("GET /api/subjects error:", err);

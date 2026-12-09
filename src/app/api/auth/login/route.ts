@@ -27,13 +27,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
     const email = parsed.data.email.toLowerCase().trim();
-    const user = db
-      .prepare("SELECT id, email, name, role, password_hash FROM users WHERE email = ?")
-      .get(email) as
-      | { id: number; email: string; name: string; role: "student" | "admin"; password_hash: string }
-      | undefined;
+    const user = await db.queryOne<{
+      id: number;
+      email: string;
+      name: string;
+      role: "student" | "admin";
+      password_hash: string;
+    }>("SELECT id, email, name, role, password_hash FROM users WHERE email = ?", [email]);
 
     if (!user || !verifyPassword(parsed.data.password, user.password_hash)) {
       return NextResponse.json(
@@ -42,9 +44,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await createSession(user.id);
+    await createSession(Number(user.id));
     return NextResponse.json({
-      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+      user: { id: Number(user.id), email: user.email, name: user.name, role: user.role },
     });
   } catch (err) {
     console.error("Login error:", err);

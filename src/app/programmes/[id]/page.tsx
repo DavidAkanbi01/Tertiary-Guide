@@ -18,7 +18,7 @@ export default async function ProgrammeDetailPage({
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) notFound();
 
-  const prog = getProgrammeById(numericId);
+  const prog = await getProgrammeById(numericId);
   if (!prog) notFound();
 
   const compulsoryUtme = prog.utme_clauses.filter((c) => c.requirement_type === "compulsory");

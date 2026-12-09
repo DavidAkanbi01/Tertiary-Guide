@@ -11,7 +11,7 @@ export default async function CourseDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = getCourseBySlug(slug);
+  const data = await getCourseBySlug(slug);
   if (!data) notFound();
 
   return (

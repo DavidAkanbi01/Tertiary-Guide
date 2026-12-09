@@ -24,22 +24,23 @@ export async function PUT(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid profile data." }, { status: 400 });
   }
-  const db = getDb();
+  const db = await getDb();
   const now = new Date().toISOString();
-  db.prepare(
+  await db.execute(
     `INSERT INTO student_profiles (user_id, exam_type, exam_year, subjects_json, updated_at)
      VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET
        exam_type = excluded.exam_type,
        exam_year = excluded.exam_year,
        subjects_json = excluded.subjects_json,
-       updated_at = excluded.updated_at`
-  ).run(
-    user.id,
-    parsed.data.examType,
-    parsed.data.examYear ?? null,
-    JSON.stringify(parsed.data.subjects),
-    now
+       updated_at = excluded.updated_at`,
+    [
+      user.id,
+      parsed.data.examType,
+      parsed.data.examYear ?? null,
+      JSON.stringify(parsed.data.subjects),
+      now,
+    ]
   );
 
   return NextResponse.json({ saved: true, updatedAt: now });

@@ -9,16 +9,17 @@ export async function GET() {
     return NextResponse.json({ user: null, savedItems: [], profile: null });
   }
 
-  const db = getDb();
-  const savedItems = db
-    .prepare("SELECT item_type, item_id, created_at FROM saved_items WHERE user_id = ? ORDER BY created_at DESC")
-    .all(user.id) as Array<{ item_type: string; item_id: number; created_at: string }>;
-
-  const profRow = db
-    .prepare("SELECT exam_type, exam_year, subjects_json, updated_at FROM student_profiles WHERE user_id = ?")
-    .get(user.id) as
-    | { exam_type: string; exam_year: number | null; subjects_json: string; updated_at: string }
-    | undefined;
+  const db = await getDb();
+  const [savedItems, profRow] = await Promise.all([
+    db.queryAll<{ item_type: string; item_id: number; created_at: string }>(
+      "SELECT item_type, item_id, created_at FROM saved_items WHERE user_id = ? ORDER BY created_at DESC",
+      [user.id]
+    ),
+    db.queryOne<{ exam_type: string; exam_year: number | null; subjects_json: string; updated_at: string }>(
+      "SELECT exam_type, exam_year, subjects_json, updated_at FROM student_profiles WHERE user_id = ?",
+      [user.id]
+    ),
+  ]);
 
   return NextResponse.json({
     user,

@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     const page = Number(sp.get("page") || "1");
     const limit = Number(sp.get("limit") || "24");
 
-    const data = searchCourses({ q, faculty, institutionType, page, limit });
+    const data = await searchCourses({ q, faculty, institutionType, page, limit });
     return NextResponse.json(data);
   } catch (err) {
     console.error("GET /api/courses error:", err);

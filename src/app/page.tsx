@@ -7,9 +7,11 @@ import { RevealOnScroll } from "@/components/RevealOnScroll";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const stats = getPlatformSummaryStats();
-  const popularCourses = getPopularCourses(10);
+export default async function HomePage() {
+  const [stats, popularCourses] = await Promise.all([
+    getPlatformSummaryStats(),
+    getPopularCourses(10),
+  ]);
 
   const countBy = (type: string, ownership?: string) =>
     stats.byType

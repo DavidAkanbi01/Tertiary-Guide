@@ -4,7 +4,7 @@ import { DiscoverPathwaysClient } from "@/components/DiscoverPathwaysClient";
 
 export const dynamic = "force-dynamic";
 
-export default function DiscoverPage() {
-  const subjects = getAllSubjects();
+export default async function DiscoverPage() {
+  const subjects = await getAllSubjects();
   return <DiscoverPathwaysClient subjectOptions={subjects} />;
 }

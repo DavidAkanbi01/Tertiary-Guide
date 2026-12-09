@@ -15,8 +15,10 @@ export default async function ComparePage({
     .map((s) => Number(s.trim()))
     .filter((n) => Number.isInteger(n) && n > 0);
 
-  const initialProgrammes = ids.length > 0 ? getProgrammesByIds(ids) : [];
-  const popularCourses = getPopularCourses(8);
+  const [initialProgrammes, popularCourses] = await Promise.all([
+    ids.length > 0 ? getProgrammesByIds(ids) : Promise.resolve([]),
+    getPopularCourses(8),
+  ]);
 
   return (
     <CompareSchoolsClient

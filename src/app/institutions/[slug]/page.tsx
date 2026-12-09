@@ -11,7 +11,7 @@ export default async function InstitutionDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = getInstitutionBySlug(slug);
+  const data = await getInstitutionBySlug(slug);
   if (!data) notFound();
 
   return <InstitutionDetailClient institution={data.institution} programmes={data.programmes} />;

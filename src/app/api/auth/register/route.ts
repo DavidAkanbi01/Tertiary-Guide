@@ -28,9 +28,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
     const email = parsed.data.email.toLowerCase().trim();
-    const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
+    const existing = await db.queryOne<{ id: number }>(
+      "SELECT id FROM users WHERE email = ?",
+      [email]
+    );
     if (existing) {
       return NextResponse.json(
         { error: "An account with this email already exists. Try signing in instead." },
@@ -40,13 +43,12 @@ export async function POST(req: NextRequest) {
 
     const now = new Date().toISOString();
     const name = parsed.data.name || email.split("@")[0];
-    const info = db
-      .prepare(
-        "INSERT INTO users (email, password_hash, name, role, created_at) VALUES (?, ?, ?, 'student', ?)"
-      )
-      .run(email, hashPassword(parsed.data.password), name, now);
+    const info = await db.execute(
+      "INSERT INTO users (email, password_hash, name, role, created_at) VALUES (?, ?, ?, 'student', ?)",
+      [email, hashPassword(parsed.data.password), name, now]
+    );
 
-    const userId = Number(info.lastInsertRowid);
+    const userId = info.lastInsertRowid;
     await createSession(userId);
 
     return NextResponse.json(

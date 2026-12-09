@@ -8,42 +8,88 @@ export async function GET() {
     return NextResponse.json({ error: "Administrator authentication required." }, { status: 403 });
   }
 
-  const db = getDb();
-  const counts = {
-    totalInstitutions: (db.prepare("SELECT COUNT(*) as c FROM institutions").get() as { c: number }).c,
-    totalCourses: (db.prepare("SELECT COUNT(*) as c FROM courses").get() as { c: number }).c,
-    totalProgrammes: (db.prepare("SELECT COUNT(*) as c FROM institution_programmes").get() as { c: number }).c,
-    totalOlevelClauses: (db.prepare("SELECT COUNT(*) as c FROM olevel_requirements").get() as { c: number }).c,
-    totalUtmeClauses: (db.prepare("SELECT COUNT(*) as c FROM utme_requirements").get() as { c: number }).c,
-    totalSources: (db.prepare("SELECT COUNT(*) as c FROM sources").get() as { c: number }).c,
-    totalSubjects: (db.prepare("SELECT COUNT(*) as c FROM subjects").get() as { c: number }).c,
-    pendingReview: (db.prepare("SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Pending Review'").get() as { c: number }).c,
-    verified: (db.prepare("SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Verified'").get() as { c: number }).c,
-    extracted: (db.prepare("SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Extracted'").get() as { c: number }).c,
-    needsCorrection: (db.prepare("SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Needs Correction'").get() as { c: number }).c,
-    outdated: (db.prepare("SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Outdated'").get() as { c: number }).c,
-    withInstitutionOverrides: (db.prepare("SELECT COUNT(*) as c FROM institution_programmes WHERE has_institution_override = 1").get() as { c: number }).c,
-  };
-
-  const recentAuditLogs = db
-    .prepare(
+  const db = await getDb();
+  const [
+    totalInstitutions,
+    totalCourses,
+    totalProgrammes,
+    totalOlevelClauses,
+    totalUtmeClauses,
+    totalSources,
+    totalSubjects,
+    pendingReview,
+    verified,
+    extracted,
+    needsCorrection,
+    outdated,
+    withInstitutionOverrides,
+    recentAuditLogs,
+    sources,
+  ] = await Promise.all([
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM institutions"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM courses"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM institution_programmes"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM olevel_requirements"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM utme_requirements"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM sources"),
+    db.queryOne<{ c: number }>("SELECT COUNT(*) as c FROM subjects"),
+    db.queryOne<{ c: number }>(
+      "SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Pending Review'"
+    ),
+    db.queryOne<{ c: number }>(
+      "SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Verified'"
+    ),
+    db.queryOne<{ c: number }>(
+      "SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Extracted'"
+    ),
+    db.queryOne<{ c: number }>(
+      "SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Needs Correction'"
+    ),
+    db.queryOne<{ c: number }>(
+      "SELECT COUNT(*) as c FROM institution_programmes WHERE verification_status = 'Outdated'"
+    ),
+    db.queryOne<{ c: number }>(
+      "SELECT COUNT(*) as c FROM institution_programmes WHERE has_institution_override = 1"
+    ),
+    db.queryAll(
       `SELECT id, entity_type, entity_id, action, changed_by, summary, created_at
        FROM audit_logs
        ORDER BY id DESC
        LIMIT 20`
-    )
-    .all();
-
-  const sources = db
-    .prepare(
+    ),
+    db.queryAll(
       `SELECT document_filename, document_type, academic_session,
               COUNT(*) as section_count,
               MIN(processed_at) as processed_at
        FROM sources
        GROUP BY document_filename, document_type, academic_session
        ORDER BY document_filename ASC`
-    )
-    .all();
+    ),
+  ]);
 
-  return NextResponse.json({ counts, recentAuditLogs, sources });
+  const counts = {
+    totalInstitutions: Number(totalInstitutions?.c ?? 0),
+    totalCourses: Number(totalCourses?.c ?? 0),
+    totalProgrammes: Number(totalProgrammes?.c ?? 0),
+    totalOlevelClauses: Number(totalOlevelClauses?.c ?? 0),
+    totalUtmeClauses: Number(totalUtmeClauses?.c ?? 0),
+    totalSources: Number(totalSources?.c ?? 0),
+    totalSubjects: Number(totalSubjects?.c ?? 0),
+    pendingReview: Number(pendingReview?.c ?? 0),
+    verified: Number(verified?.c ?? 0),
+    extracted: Number(extracted?.c ?? 0),
+    needsCorrection: Number(needsCorrection?.c ?? 0),
+    outdated: Number(outdated?.c ?? 0),
+    withInstitutionOverrides: Number(withInstitutionOverrides?.c ?? 0),
+  };
+
+  return NextResponse.json({
+    counts,
+    recentAuditLogs,
+    sources,
+    storage: {
+      mode: db.mode,
+      isPersistent: db.isPersistent,
+    },
+  });
 }
