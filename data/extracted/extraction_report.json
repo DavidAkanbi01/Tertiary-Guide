@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-12-09T09:30:49.860763+00:00",
+  "elapsed_seconds": 90.99,
+  "total_documents_discovered": 17,
+  "documents_processed": 15,
+  "documents_unprocessed": [
+    {
+      "filename": "Ultimate School Brochure.docx",
+      "format": "DOCX",
+      "status": "Unreadable",
+      "reason": "Document contains 2 empty paragraphs, 0 tables, and 1 corrupted binary noise image (word/media/image1.jpeg) with no readable text."
+    },
+    {
+      "filename": "Ultimate School Brochure.xlsx",
+      "format": "XLSX",
+      "status": "Empty",
+      "reason": "Workbook contains a single empty worksheet (<sheetData/>) with 0 rows and 0 cells."
+    }
+  ],
+  "total_institutions": 1341,
+  "institutions_by_type": {
+    "Polytechnic": 272,
+    "Monotechnic": 168,
+    "College of Education": 255,
+    "Innovation Enterprise Institution": 151,
+    "University": 457
+  },
+  "institutions_by_ownership": {
+    "Federal": 146,
+    "State": 213,
+    "Private": 420,
+    "Unverified": 524
+  },
+  "total_courses": 1405,
+  "total_institution_programmes": 15240,
+  "programmes_with_institution_specific_overrides": 3816,
+  "total_utme_requirement_clauses": 60305,
+  "total_olevel_requirement_clauses": 66263,
+  "total_source_records": 1197,
+  "records_with_incomplete_information": 219,
+  "records_pending_manual_verification": 5258,
+  "brochure_breakdown": [
+    {
+      "filename": "brochure-degree-admin.pdf",
+      "kind": "degree",
+      "faculty": "Administration",
+      "blocks_extracted": 22,
+      "courses_found": 69,
+      "institution_programme_links": 500,
+      "seconds": 1.56
+    },
+    {
+      "filename": "brochure-degree-agriculture.pdf",
+      "kind": "degree",
+      "faculty": "Agriculture & Veterinary Medicine",
+      "blocks_extracted": 35,
+      "courses_found": 106,
+      "institution_programme_links": 458,
+      "seconds": 4.65
+    },
+    {
+      "filename": "brochure-degree-arts.pdf",
+      "kind": "degree",
+      "faculty": "Arts & Humanities",
+      "blocks_extracted": 52,
+      "courses_found": 132,
+      "institution_programme_links": 928,
+      "seconds": 4.76
+    },
+    {
+      "filename": "brochure-degree-education.pdf",
+      "kind": "degree",
+      "faculty": "Education",
+      "blocks_extracted": 67,
+      "courses_found": 160,
+      "institution_programme_links": 2650,
+      "seconds": 16.83
+    },
+    {
+      "filename": "brochure-degree-engineering.pdf",
+      "kind": "degree",
+      "faculty": "Engineering, Environmental & Technology",
+      "blocks_extracted": 46,
+      "courses_found": 151,
+      "institution_programme_links": 1175,
+      "seconds": 7.43
+    },
+    {
+      "filename": "brochure-degree-law.pdf",
+      "kind": "degree",
+      "faculty": "Law",
+      "blocks_extracted": 5,
+      "courses_found": 7,
+      "institution_programme_links": 136,
+      "seconds": 0.64
+    },
+    {
+      "filename": "brochure-degree-medical.pdf",
+      "kind": "degree",
+      "faculty": "Medical, Pharmaceutical & Health Sciences",
+      "blocks_extracted": 17,
+      "courses_found": 56,
+      "institution_programme_links": 983,
+      "seconds": 2.31
+    },
+    {
+      "filename": "brochure-degree-sciences.pdf",
+      "kind": "degree",
+      "faculty": "Sciences",
+      "blocks_extracted": 42,
+      "courses_found": 201,
+      "institution_programme_links": 2457,
+      "seconds": 14.72
+    },
+    {
+      "filename": "brochure-degree-social-sciences.pdf",
+      "kind": "degree",
+      "faculty": "Social & Management Sciences",
+      "blocks_extracted": 26,
+      "courses_found": 130,
+      "institution_programme_links": 1572,
+      "seconds": 8.99
+    },
+    {
+      "filename": "poly-list-of-courses.pdf",
+      "kind": "poly",
+      "faculty": "Polytechnic & Monotechnic Programmes",
+      "blocks_extracted": 233,
+      "courses_found": 280,
+      "institution_programme_links": 2991,
+      "seconds": 7.26
+    },
+    {
+      "filename": "nce-list-of-courses.pdf",
+      "kind": "nce",
+      "faculty": "Colleges of Education (NCE)",
+      "blocks_extracted": 626,
+      "courses_found": 690,
+      "institution_programme_links": 7525,
+      "seconds": 9.79
+    },
+    {
+      "filename": "inno-list-of-courses.pdf",
+      "kind": "iei",
+      "faculty": "Innovation Enterprise Programmes",
+      "blocks_extracted": 26,
+      "courses_found": 39,
+      "institution_programme_links": 484,
+      "seconds": 0.11
+    }
+  ]
+}

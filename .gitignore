@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+.next/
+out/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Database runtime WAL/SHM files
+data/*.db-wal
+data/*.db-shm
+
+# Temp & logs
+.audit_tmp/
+*.log
+__pycache__/
+*.pyc
