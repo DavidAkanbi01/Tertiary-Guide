@@ -57,7 +57,7 @@ function makeProgramme(
   };
 }
 
-describe("AdmitPath Course Matching Engine", () => {
+describe("Tertiary Guide Course Matching Engine", () => {
   it("1. Matches a subject profile meeting all documented subjects and grades", () => {
     const prog = makeProgramme({
       olevelClauses: [

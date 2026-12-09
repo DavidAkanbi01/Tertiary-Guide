@@ -272,7 +272,7 @@ export default async function ProgrammeDetailPage({
           <p className="text-sm text-muted leading-relaxed">
             This page lists documented subject requirements for{" "}
             <strong className="text-charcoal">{prog.institution_name}</strong> only. Requirements
-            differ between institutions and may be updated for new academic sessions. AdmitPath is a
+            differ between institutions and may be updated for new academic sessions. Tertiary Guide is a
             course discovery and subject combination guide — not an admission decision or
             eligibility assessment.
           </p>

@@ -13,7 +13,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "AdmitPath — Nigerian Course & Subject Combination Discovery Platform",
+  title: "Tertiary Guide — Nigerian Course & Subject Combination Discovery Platform",
   description:
     "Discover what you can study, understand the JAMB/UTME and O'Level subjects each Nigerian institution documents, and compare requirements across schools.",
 };

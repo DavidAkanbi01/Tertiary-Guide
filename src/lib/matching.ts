@@ -1,5 +1,5 @@
 /**
- * AdmitPath Course & Subject Combination Matching Engine.
+ * Tertiary Guide Course & Subject Combination Matching Engine.
  *
  * CRITICAL PRODUCT BOUNDARIES:
  * - Pure discovery & guidance logic — NEVER computes admission eligibility scores,

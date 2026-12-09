@@ -42,7 +42,7 @@ export default function AboutPage() {
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold">About &amp; Methodology</h1>
           <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
-            How AdmitPath extracts official institutional brochures, preserves institution-specific
+            How Tertiary Guide extracts official institutional brochures, preserves institution-specific
             differences, and explains academic pathway suggestions honestly.
           </p>
         </div>
@@ -56,7 +56,7 @@ export default function AboutPage() {
               <AlertCircle className="w-5 h-5" /> Important Informational Disclaimer
             </h2>
             <p className="text-sm text-charcoal leading-relaxed">
-              AdmitPath is a <strong>course discovery and subject combination guidance platform</strong>.
+              Tertiary Guide is a <strong>course discovery and subject combination guidance platform</strong>.
               It is <strong>not</strong> an admission eligibility checker, an admission probability
               calculator, a JAMB admission predictor, or a guarantee of admission. Any cut-off marks
               or screening notes displayed are reference figures only. Always confirm current-session
@@ -67,13 +67,13 @@ export default function AboutPage() {
 
         <RevealOnScroll delayMs={60}>
           <section className="ap-card p-6 space-y-3">
-            <h2 className="text-xl font-extrabold text-navy">Why AdmitPath exists</h2>
+            <h2 className="text-xl font-extrabold text-navy">Why Tertiary Guide exists</h2>
             <p className="text-sm text-charcoal leading-relaxed">
               Choosing a tertiary course in Nigeria requires navigating over 1,500 pages of admission
               brochures across Universities, Polytechnics, Monotechnics, Colleges of Education, and
               Innovation Enterprise Institutions. Many students discover too late that a specific
               university requires Further Mathematics, or does not accept Agricultural Science in place
-              of Biology. AdmitPath extracts these institutional documents once into a structured
+              of Biology. Tertiary Guide extracts these institutional documents once into a structured
               relational database so students, parents, and school counsellors can explore pathways
               and compare requirements in seconds.
             </p>

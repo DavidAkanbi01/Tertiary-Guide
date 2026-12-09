@@ -55,7 +55,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             className="inline-flex items-center gap-2 font-extrabold text-lg tracking-tight text-navy"
           >
             <span className="w-2.5 h-2.5 rounded-full bg-burgundy inline-block" aria-hidden="true" />
-            <span>AdmitPath</span>
+            <span>Tertiary Guide</span>
           </Link>
 
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1 lg:gap-2">
@@ -139,7 +139,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             <div className="md:col-span-2">
               <div className="inline-flex items-center gap-2 font-extrabold text-lg tracking-tight mb-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-burgundy inline-block" />
-                <span>AdmitPath</span>
+                <span>Tertiary Guide</span>
               </div>
               <p className="text-sm text-white/75 max-w-md leading-relaxed">
                 Discover what you can study. Understand the subjects you need. Explore where you can
@@ -206,12 +206,14 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
               Academic pathway guidance only — not an admission decision, eligibility check, or
               admission guarantee. Requirements vary by institution and academic session.
             </p>
-            <p className="shrink-0">Sourced from official Nigerian institutional brochures.</p>
+            <p className="shrink-0 text-white/80 font-medium">
+              &copy; {new Date().getFullYear()} THE AKANBI CONSULT. All rights reserved.
+            </p>
           </div>
         </div>
       </footer>
 
-      {/* Mobile Bottom Navigation Bar matching AdmitPath Blueprint */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-border"

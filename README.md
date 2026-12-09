@@ -1,10 +1,10 @@
-# AdmitPath — Nigerian Course & Subject Combination Discovery Platform
+# Tertiary Guide — Nigerian Course & Subject Combination Discovery Platform
 
 > *"Discover what you can study. Understand the subjects you need. Explore where you can study."*
 
-AdmitPath is a data-driven Nigerian academic pathway and subject combination discovery platform covering Nigerian Universities, Polytechnics, Monotechnics, Colleges of Education, and Innovation Enterprise Institutions.
+Tertiary Guide is a data-driven Nigerian academic pathway and subject combination discovery platform covering Nigerian Universities, Polytechnics, Monotechnics, Colleges of Education, and Innovation Enterprise Institutions.
 
-**Product Boundary:** AdmitPath is strictly a course discovery, subject combination guidance, and institutional requirement comparison tool. It is **not** an admission eligibility checker, admission probability calculator, or admission guarantee system.
+**Product Boundary:** Tertiary Guide is strictly a course discovery, subject combination guidance, and institutional requirement comparison tool. It is **not** an admission eligibility checker, admission probability calculator, or admission guarantee system.
 
 ---
 

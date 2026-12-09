@@ -1,8 +1,8 @@
 {
-  "name": "admitpath",
+  "name": "tertiary-guide",
   "version": "1.0.0",
   "private": true,
-  "description": "AdmitPath — Nigerian Course and Subject Combination Discovery Platform",
+  "description": "Tertiary Guide — Nigerian Course and Subject Combination Discovery Platform",
   "scripts": {
     "dev": "node scripts/run-next.mjs dev",
     "build": "node scripts/run-next.mjs build",

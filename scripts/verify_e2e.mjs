@@ -1,5 +1,5 @@
 /**
- * End-to-End Functional & API Verification Suite for AdmitPath.
+ * End-to-End Functional & API Verification Suite for Tertiary Guide.
  * Runs against a live Next.js server (default http://localhost:3000).
  */
 
@@ -19,7 +19,7 @@ function assert(cond, msg) {
 }
 
 async function run() {
-  console.log(`\nRunning AdmitPath E2E verification against ${BASE}...\n`);
+  console.log(`\nRunning Tertiary Guide E2E verification against ${BASE}...\n`);
 
   // 1. Page SSR checks
   const pages = [
@@ -38,7 +38,7 @@ async function run() {
     const res = await fetch(`${BASE}${p}`);
     const html = await res.text();
     assert(res.status === 200, `GET ${p} -> HTTP ${res.status}`);
-    assert(html.includes("AdmitPath"), `GET ${p} renders AdmitPath shell`);
+    assert(html.includes("Tertiary Guide"), `GET ${p} renders Tertiary Guide shell`);
     assert(
       !html.toLowerCase().includes("application error: a client-side exception"),
       `GET ${p} has no runtime error boundary`

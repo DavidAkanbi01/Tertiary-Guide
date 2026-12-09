@@ -512,7 +512,7 @@ export function AdminDashboardClient({ initialAdmin }: { initialAdmin: AdminUser
             Academic Data Governance
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-navy">
-            AdmitPath Admin Dashboard
+            Tertiary Guide Admin Dashboard
           </h1>
           <p className="text-sm text-muted">
             Signed in as <span className="font-semibold text-charcoal">{admin.email}</span>. All
