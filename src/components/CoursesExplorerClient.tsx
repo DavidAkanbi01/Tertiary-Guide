@@ -2,10 +2,35 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import {
+  Box,
+  Container,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  CardActions,
+  TextField,
+  InputAdornment,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Typography,
+  Chip,
+  IconButton,
+  Button,
+  Skeleton,
+  Pagination,
+  Alert,
+  Stack,
+} from "@mui/material";
 import { Search, Bookmark, BookmarkCheck, ArrowRight, Filter, BookOpen } from "lucide-react";
 import type { CourseListItem } from "@/lib/queries";
 import { useShortlist } from "./ShortlistContext";
+import { useTheme } from "./ThemeContext";
 import { RevealOnScroll } from "./RevealOnScroll";
+import { BRAND_NAVY, BRAND_NAVY_DARK, BRAND_BURGUNDY } from "@/lib/muiTheme";
 
 interface Props {
   initialItems: CourseListItem[];
@@ -27,6 +52,9 @@ export function CoursesExplorerClient({
   initialPage,
 }: Props) {
   const { isCourseSaved, toggleSavedCourse, recordRecentSearch } = useShortlist();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const [q, setQ] = useState(initialQuery);
   const [faculty, setFaculty] = useState(initialFaculty);
   const [institutionType, setInstitutionType] = useState(initialInstitutionType);
@@ -69,261 +97,291 @@ export function CoursesExplorerClient({
   const totalPages = Math.max(1, Math.ceil(total / 24));
 
   return (
-    <div>
+    <Box>
       {/* Navy Page Header */}
-      <div className="bg-navy text-white py-6 sm:py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1">
+      <Box sx={{ bgcolor: isDark ? BRAND_NAVY_DARK : BRAND_NAVY, color: "#fff", py: { xs: 3, sm: 4 } }}>
+        <Container maxWidth="lg">
+          <Typography
+            variant="overline"
+            sx={{ color: "rgba(255,255,255,0.72)", fontWeight: 700, display: "block" }}
+          >
             I know what I want to study
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">Explore Courses</h1>
-          <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
+          </Typography>
+          <Typography variant="h3" sx={{ color: "#fff", fontSize: { xs: "1.6rem", sm: "2rem" } }}>
+            Explore Courses
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{ color: "rgba(255,255,255,0.82)", mt: 1, maxWidth: 680, fontSize: { sm: "0.95rem" } }}
+          >
             Search by course name or common alternative names (for example, Accountancy for
             Accounting). Select a course to view every Nigerian institution offering it and compare
             institution-specific requirements.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Container>
+      </Box>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Search & Filter Controls */}
-        <div className="ap-card p-4 sm:p-5 space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-6 relative">
-              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search courses or aliases, e.g. Computer Science, Medicine, Accountancy..."
-                className="ap-input w-full pl-10"
-              />
-            </div>
-            <div className="md:col-span-3">
-              <select
-                aria-label="Filter by faculty or discipline"
-                value={faculty}
-                onChange={(e) => {
-                  setFaculty(e.target.value);
-                  setPage(1);
-                }}
-                className="ap-input w-full"
-              >
-                <option value="all">All faculties &amp; categories</option>
-                {faculties.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="md:col-span-3">
-              <select
-                aria-label="Filter by institution type"
-                value={institutionType}
-                onChange={(e) => {
-                  setInstitutionType(e.target.value);
-                  setPage(1);
-                }}
-                className="ap-input w-full"
-              >
-                <option value="all">All institution types</option>
-                <option value="University">Universities</option>
-                <option value="Polytechnic">Polytechnics</option>
-                <option value="Monotechnic">Monotechnics</option>
-                <option value="College of Education">Colleges of Education</option>
-                <option value="Innovation Enterprise Institution">
-                  Innovation Enterprise Institutions
-                </option>
-              </select>
-            </div>
-          </div>
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Stack spacing={3}>
+          {/* Filters */}
+          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3.5 }}>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search courses or aliases, e.g. Computer Science, Medicine..."
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Search size={17} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="courses-faculty-label">Faculty</InputLabel>
+                  <Select
+                    labelId="courses-faculty-label"
+                    label="Faculty"
+                    value={faculty}
+                    onChange={(e) => {
+                      setFaculty(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <MenuItem value="all">All faculties &amp; categories</MenuItem>
+                    {faculties.map((f) => (
+                      <MenuItem key={f} value={f}>
+                        {f}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="courses-type-label">Institution type</InputLabel>
+                  <Select
+                    labelId="courses-type-label"
+                    label="Institution type"
+                    value={institutionType}
+                    onChange={(e) => {
+                      setInstitutionType(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <MenuItem value="all">All institution types</MenuItem>
+                    <MenuItem value="University">Universities</MenuItem>
+                    <MenuItem value="Polytechnic">Polytechnics</MenuItem>
+                    <MenuItem value="Monotechnic">Monotechnics</MenuItem>
+                    <MenuItem value="College of Education">Colleges of Education</MenuItem>
+                    <MenuItem value="Innovation Enterprise Institution">
+                      Innovation Enterprise Institutions
+                    </MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+            </Grid>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1">
-            <span className="inline-flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5" />
-              Showing <strong className="text-navy">{items.length}</strong> of{" "}
-              <strong className="text-navy">{total.toLocaleString()}</strong> courses
-            </span>
-            {(q || faculty !== "all" || institutionType !== "all") && (
-              <button
-                type="button"
+            <Stack
+              direction="row"
+              sx={{ mt: 1.5, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}
+            >
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                <Filter size={14} />
+                <Typography variant="caption" color="text.secondary">
+                  Showing <strong>{items.length}</strong> of{" "}
+                  <strong>{total.toLocaleString()}</strong> courses
+                </Typography>
+              </Stack>
+              {(q || faculty !== "all" || institutionType !== "all") && (
+                <Button
+                  size="small"
+                  color="secondary"
+                  onClick={() => {
+                    setQ("");
+                    setFaculty("all");
+                    setInstitutionType("all");
+                    setPage(1);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              )}
+            </Stack>
+          </Paper>
+
+          {error && <Alert severity="error">{error}</Alert>}
+
+          {loading ? (
+            <Grid container spacing={2}>
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <Grid key={idx} size={{ xs: 12, sm: 6, lg: 4 }}>
+                  <Card>
+                    <CardContent>
+                      <Skeleton variant="text" width="70%" height={28} />
+                      <Skeleton variant="text" width="45%" height={20} />
+                      <Skeleton variant="rounded" width="100%" height={38} sx={{ mt: 2 }} />
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          ) : !error && items.length === 0 ? (
+            <Paper variant="outlined" sx={{ p: 5, textAlign: "center", borderRadius: 4 }}>
+              <BookOpen size={32} style={{ opacity: 0.45, margin: "0 auto 8px" }} />
+              <Typography variant="h6" color="primary.main">
+                No courses match these filters
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                Clear a filter or try searching a related course name or alternative title.
+              </Typography>
+              <Button
+                variant="outlined"
                 onClick={() => {
                   setQ("");
                   setFaculty("all");
                   setInstitutionType("all");
                   setPage(1);
                 }}
-                className="font-semibold text-burgundy hover:underline"
               >
-                Clear filters
-              </button>
-            )}
-          </div>
-        </div>
+                Reset search
+              </Button>
+            </Paper>
+          ) : (
+            <Grid container spacing={2}>
+              {items.map((course, idx) => {
+                const saved = isCourseSaved(course.id);
+                return (
+                  <Grid key={course.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                    <RevealOnScroll delayMs={(idx % 6) * 40}>
+                      <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                        <CardContent sx={{ flex: 1, pb: 1 }}>
+                          <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                            <Typography
+                              component={Link}
+                              href={`/courses/${course.slug}`}
+                              onClick={() =>
+                                recordRecentSearch({
+                                  label: course.name,
+                                  href: `/courses/${course.slug}`,
+                                })
+                              }
+                              variant="subtitle1"
+                              sx={{
+                                fontWeight: 800,
+                                color: "primary.main",
+                                textDecoration: "none",
+                                lineHeight: 1.3,
+                                "&:hover": { color: "secondary.main" },
+                              }}
+                            >
+                              {course.name}
+                            </Typography>
+                            <IconButton
+                              size="small"
+                              onClick={() =>
+                                toggleSavedCourse({
+                                  id: course.id,
+                                  name: course.name,
+                                  slug: course.slug,
+                                })
+                              }
+                              aria-label={saved ? `Remove ${course.name}` : `Save ${course.name}`}
+                            >
+                              {saved ? (
+                                <BookmarkCheck size={19} color={BRAND_BURGUNDY} />
+                              ) : (
+                                <Bookmark size={19} />
+                              )}
+                            </IconButton>
+                          </Stack>
 
-        {/* Error State */}
-        {error && (
-          <div className="ap-card p-6 border-burgundy/40 bg-burgundy-tint/40 text-burgundy text-sm font-medium">
-            {error}
-          </div>
-        )}
+                          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap", mt: 1.5 }}>
+                            <Chip size="small" label={course.faculty_name} variant="outlined" />
+                            <Chip
+                              size="small"
+                              color="primary"
+                              label={`${course.institution_count} ${
+                                course.institution_count === 1 ? "institution" : "institutions"
+                              }`}
+                            />
+                            {course.duration_years && (
+                              <Chip size="small" label={course.duration_years} variant="outlined" />
+                            )}
+                            {course.competitiveness_level && (
+                              <Chip
+                                size="small"
+                                label={`${course.competitiveness_level} demand`}
+                                color={
+                                  course.competitiveness_level === "Very High" ||
+                                  course.competitiveness_level === "High"
+                                    ? "secondary"
+                                    : "default"
+                                }
+                                variant="outlined"
+                              />
+                            )}
+                          </Stack>
 
-        {/* Loading Skeleton */}
-        {loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="ap-card p-5 animate-pulse space-y-3">
-                <div className="h-5 w-2/3 bg-border rounded" />
-                <div className="h-4 w-1/2 bg-border rounded" />
-                <div className="h-8 w-full bg-border rounded" />
-              </div>
-            ))}
-          </div>
-        )}
+                          {course.aliases.length > 0 && (
+                            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
+                              Also listed as: {course.aliases.slice(0, 3).join(", ")}
+                            </Typography>
+                          )}
+                        </CardContent>
+                        <CardActions sx={{ px: 2, pb: 2, pt: 0.5 }}>
+                          <Button
+                            fullWidth
+                            component={Link}
+                            href={`/courses/${course.slug}`}
+                            onClick={() =>
+                              recordRecentSearch({
+                                label: course.name,
+                                href: `/courses/${course.slug}`,
+                              })
+                            }
+                            variant="outlined"
+                            size="small"
+                            endIcon={<ArrowRight size={15} />}
+                          >
+                            View institutions &amp; requirements
+                          </Button>
+                        </CardActions>
+                      </Card>
+                    </RevealOnScroll>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          )}
 
-        {/* Empty State */}
-        {!loading && !error && items.length === 0 && (
-          <div className="ap-card p-8 text-center space-y-3">
-            <BookOpen className="w-8 h-8 text-muted mx-auto" />
-            <h2 className="text-lg font-bold text-navy">No courses match these filters</h2>
-            <p className="text-sm text-muted max-w-md mx-auto">
-              Clear a filter or try searching a related course name or alternative title.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQ("");
-                setFaculty("all");
-                setInstitutionType("all");
-                setPage(1);
-              }}
-              className="ap-btn-outline text-sm"
-            >
-              Reset search
-            </button>
-          </div>
-        )}
-
-        {/* Results Grid */}
-        {!loading && !error && items.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((course, idx) => {
-              const saved = isCourseSaved(course.id);
-              return (
-                <RevealOnScroll key={course.id} delayMs={(idx % 6) * 45}>
-                  <div className="ap-card p-5 h-full flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={`/courses/${course.slug}`}
-                        onClick={() =>
-                          recordRecentSearch({
-                            label: course.name,
-                            href: `/courses/${course.slug}`,
-                          })
-                        }
-                        className="text-lg font-extrabold text-navy hover:text-burgundy transition-colors leading-snug"
-                      >
-                        {course.name}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          toggleSavedCourse({
-                            id: course.id,
-                            name: course.name,
-                            slug: course.slug,
-                          })
-                        }
-                        aria-label={saved ? `Remove ${course.name} from shortlist` : `Save ${course.name}`}
-                        className="p-2 rounded-lg hover:bg-ground text-navy shrink-0"
-                      >
-                        {saved ? (
-                          <BookmarkCheck className="w-5 h-5 text-burgundy" />
-                        ) : (
-                          <Bookmark className="w-5 h-5 text-muted" />
-                        )}
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="ap-badge-neutral text-xs">{course.faculty_name}</span>
-                      <span className="ap-badge-navy text-xs">
-                        {course.institution_count}{" "}
-                        {course.institution_count === 1 ? "institution" : "institutions"}
-                      </span>
-                      {course.duration_years && (
-                        <span className="ap-badge-neutral text-xs">{course.duration_years}</span>
-                      )}
-                      {course.competitiveness_level && (
-                        <span
-                          className={`text-xs ${
-                            course.competitiveness_level === "Very High" ||
-                            course.competitiveness_level === "High"
-                              ? "ap-badge-burgundy"
-                              : "ap-badge-neutral"
-                          }`}
-                        >
-                          {course.competitiveness_level} demand
-                        </span>
-                      )}
-                    </div>
-
-                    {course.aliases.length > 0 && (
-                      <p className="text-xs text-muted">
-                        Also listed as: {course.aliases.slice(0, 3).join(", ")}
-                      </p>
-                    )}
-                  </div>
-
-                  <Link
-                    href={`/courses/${course.slug}`}
-                    onClick={() =>
-                      recordRecentSearch({
-                        label: course.name,
-                        href: `/courses/${course.slug}`,
-                      })
-                    }
-                    className="ap-btn-outline w-full text-sm"
-                  >
-                    View institutions &amp; requirements <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  </div>
-                </RevealOnScroll>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Pagination */}
-        {!loading && totalPages > 1 && (
-          <div className="flex items-center justify-between pt-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="ap-btn-outline text-sm"
-            >
-              Previous
-            </button>
-            <span className="text-sm text-muted font-medium">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="ap-btn-outline text-sm"
-            >
-              Next
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+          {!loading && totalPages > 1 && (
+            <Box sx={{ display: "flex", justifyContent: "center", pt: 1 }}>
+              <Pagination
+                count={totalPages}
+                page={page}
+                onChange={(_e, val) => {
+                  setPage(val);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                color="primary"
+                shape="rounded"
+              />
+            </Box>
+          )}
+        </Stack>
+      </Container>
+    </Box>
   );
 }

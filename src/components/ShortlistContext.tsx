@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { Snackbar, Alert } from "@mui/material";
 
 export interface SavedCourseRef {
   id: number;
@@ -105,9 +106,6 @@ export function ShortlistProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => {
-      setToast((curr) => (curr === msg ? null : curr));
-    }, 2800);
   }, []);
 
   const toggleSavedCourse = useCallback(
@@ -233,15 +231,21 @@ export function ShortlistProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 right-4 z-50 rounded-full bg-navy text-white px-4 py-2.5 text-sm font-semibold shadow-lg border border-white/10"
+      <Snackbar
+        open={Boolean(toast)}
+        autoHideDuration={2800}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={() => setToast(null)}
+          severity="info"
+          variant="filled"
+          sx={{ borderRadius: 999, fontWeight: 600 }}
         >
           {toast}
-        </div>
-      )}
+        </Alert>
+      </Snackbar>
     </ShortlistContext.Provider>
   );
 }

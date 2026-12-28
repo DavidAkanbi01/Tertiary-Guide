@@ -1,13 +1,19 @@
+"use client";
+
 import React from "react";
+import { Chip } from "@mui/material";
 import { CheckCircle2 } from "lucide-react";
 
 export function VerificationBadge({ status }: { status: string }) {
   if (status === "Verified") {
     return (
-      <span className="ap-badge-navy text-xs">
-        <CheckCircle2 className="w-3.5 h-3.5" />
-        Verified
-      </span>
+      <Chip
+        size="small"
+        color="primary"
+        variant="outlined"
+        icon={<CheckCircle2 size={14} />}
+        label="Verified"
+      />
     );
   }
   return null;

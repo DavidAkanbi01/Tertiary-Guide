@@ -18,7 +18,12 @@
     "db:setup": "python scripts/extract/extract_brochures.py && python scripts/db/seed_db.py && python scripts/db/enrich_from_web.py"
   },
   "dependencies": {
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
     "@libsql/client": "^0.18.0",
+    "@mui/material": "^7.3.11",
+    "@mui/material-nextjs": "^7.3.10",
     "lucide-react": "^0.475.0",
     "next": "^15.2.4",
     "react": "^19.0.0",

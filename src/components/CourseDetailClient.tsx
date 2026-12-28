@@ -3,6 +3,29 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Box,
+  Container,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  CardActions,
+  TextField,
+  InputAdornment,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Typography,
+  Chip,
+  Button,
+  Alert,
+  Stack,
+  Divider,
+  FormControlLabel,
+  Checkbox,
+} from "@mui/material";
+import {
   ArrowLeft,
   Bookmark,
   BookmarkCheck,
@@ -15,7 +38,14 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useShortlist } from "./ShortlistContext";
+import { useTheme } from "./ThemeContext";
 import { RevealOnScroll } from "./RevealOnScroll";
+import {
+  BRAND_NAVY,
+  BRAND_NAVY_DARK,
+  BRAND_BURGUNDY,
+  BRAND_BURGUNDY_HOVER,
+} from "@/lib/muiTheme";
 
 interface CourseProgrammeItem {
   id: number;
@@ -70,6 +100,9 @@ export function CourseDetailClient({
   relatedCourses,
 }: Props) {
   const { isCourseSaved, toggleSavedCourse, compareIds, toggleCompareId } = useShortlist();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const [ownership, setOwnership] = useState("all");
   const [institutionType, setInstitutionType] = useState("all");
   const [stateFilter, setStateFilter] = useState("all");
@@ -79,6 +112,7 @@ export function CourseDetailClient({
 
   const saved = isCourseSaved(course.id);
   const rankedCount = programmes.filter((p) => p.course_rank !== null).length;
+  const overrideCount = programmes.filter((p) => p.has_institution_override).length;
 
   const filtered = useMemo(() => {
     const q = schoolSearch.trim().toLowerCase();
@@ -99,378 +133,438 @@ export function CourseDetailClient({
     });
   }, [programmes, ownership, institutionType, stateFilter, schoolSearch, rankedOnly]);
 
-  const overrideCount = programmes.filter((p) => p.has_institution_override).length;
-
   return (
-    <div>
-      {/* Navy Course Banner */}
-      <div className="bg-navy text-white py-6 sm:py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <Link
+    <Box>
+      {/* Header Banner */}
+      <Box sx={{ bgcolor: isDark ? BRAND_NAVY_DARK : BRAND_NAVY, color: "#fff", py: { xs: 3, sm: 4 } }}>
+        <Container maxWidth="lg">
+          <Button
+            component={Link}
             href="/courses"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/75 hover:text-white mb-3"
+            size="small"
+            startIcon={<ArrowLeft size={15} />}
+            sx={{ color: "rgba(255,255,255,0.8)", mb: 1, pl: 0, "&:hover": { color: "#fff" } }}
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Explore Courses
-          </Link>
-
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <div className="text-xs font-semibold text-white/75 mb-1">
+            Back to Explore Courses
+          </Button>
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            spacing={2}
+            sx={{ justifyContent: "space-between", alignItems: { xs: "flex-start", md: "flex-end" } }}
+          >
+            <Box>
+              <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.75)", fontWeight: 600 }}>
                 I know what I want to study · {course.faculty_name}
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold">{course.name}</h1>
+              </Typography>
+              <Typography variant="h3" sx={{ color: "#fff", fontSize: { xs: "1.6rem", sm: "2.1rem" } }}>
+                {course.name}
+              </Typography>
               {course.aliases.length > 0 && (
-                <p className="text-xs sm:text-sm text-white/75 mt-1.5">
+                <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.75)", display: "block", mt: 0.5 }}>
                   Also known as: {course.aliases.join(", ")}
-                </p>
+                </Typography>
               )}
-            </div>
+            </Box>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
+            <Stack direction="row" spacing={1.25} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Button
+                variant="contained"
                 onClick={() =>
                   toggleSavedCourse({ id: course.id, name: course.name, slug: course.slug })
                 }
-                className="ap-cta-light ap-pill-interactive inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-white text-navy text-sm font-bold hover:bg-navy-tint"
+                startIcon={saved ? <BookmarkCheck size={16} color={BRAND_BURGUNDY} /> : <Bookmark size={16} />}
+                sx={{
+                  bgcolor: "#fff",
+                  color: BRAND_NAVY,
+                  "&:hover": { bgcolor: "#E8EEF5" },
+                }}
               >
-                {saved ? (
-                  <>
-                    <BookmarkCheck className="w-4 h-4 text-burgundy" /> Saved to shortlist
-                  </>
-                ) : (
-                  <>
-                    <Bookmark className="w-4 h-4" /> Save course
-                  </>
-                )}
-              </button>
+                {saved ? "Saved to shortlist" : "Save course"}
+              </Button>
               {programmes.length >= 2 && (
-                <Link
+                <Button
+                  component={Link}
                   href={`/compare?ids=${programmes
                     .slice(0, 3)
                     .map((p) => p.id)
                     .join(",")}`}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-burgundy text-white text-sm font-bold hover:bg-burgundy-hover transition-colors"
+                  variant="contained"
+                  startIcon={<GitCompareArrows size={16} />}
+                  sx={{
+                    bgcolor: BRAND_BURGUNDY,
+                    color: "#fff",
+                    "&:hover": { bgcolor: BRAND_BURGUNDY_HOVER },
+                  }}
                 >
-                  <GitCompareArrows className="w-4 h-4" /> Compare top schools
-                </Link>
+                  Compare top schools
+                </Button>
               )}
-            </div>
-          </div>
-        </div>
-      </div>
+            </Stack>
+          </Stack>
+        </Container>
+      </Box>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {/* Course Snapshot Card */}
-        {(course.overview_summary ||
-          course.duration_years ||
-          course.competitiveness_level ||
-          course.career_opportunities) && (
-          <div className="ap-card p-5 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted mr-1">
-                Course Snapshot
-              </span>
-              {course.duration_years && (
-                <span className="ap-badge-navy text-xs">
-                  <Clock className="w-3.5 h-3.5" /> {course.duration_years}
-                </span>
-              )}
-              {course.competitiveness_level && (
-                <span className="ap-badge-burgundy text-xs">
-                  <TrendingUp className="w-3.5 h-3.5" /> Competitiveness:{" "}
-                  {course.competitiveness_level}
-                </span>
-              )}
-              {rankedCount > 0 && (
-                <span className="ap-badge-navy text-xs">
-                  <Trophy className="w-3.5 h-3.5" /> {rankedCount} top-ranked school
-                  {rankedCount === 1 ? "" : "s"} highlighted
-                </span>
-              )}
-            </div>
-            {course.overview_summary && (
-              <p className="text-sm text-charcoal leading-relaxed">{course.overview_summary}</p>
-            )}
-            {course.career_opportunities && (
-              <p className="text-xs sm:text-sm text-muted flex items-start gap-2">
-                <Briefcase className="w-4 h-4 text-navy shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-charcoal">Job opportunities in Nigeria:</strong>{" "}
-                  {course.career_opportunities}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Institutional variation notice */}
-        <div className="rounded-2xl bg-burgundy-tint/70 border border-burgundy/20 px-4 py-3 text-xs sm:text-sm text-burgundy">
-          <strong>Requirements vary by institution.</strong> Each card below shows that
-          institution&apos;s own UTME subjects and O&apos;Level requirements
-          {overrideCount > 0
-            ? ` (${overrideCount} school${overrideCount === 1 ? "" : "s"} list specific waiver or subject variations).`
-            : "."}
-          {rankedCount > 0 &&
-            " Rankings reflect national reputation, accreditation pedigree, and admissions demand for guidance — always confirm current requirements with the school."}
-        </div>
-
-        {/* Filter Bar matching Course search results.png */}
-        <div className="ap-card p-4 space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-5 relative">
-              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={schoolSearch}
-                onChange={(e) => {
-                  setSchoolSearch(e.target.value);
-                  setVisibleCount(24);
-                }}
-                placeholder="Filter by institution name, code, or state..."
-                className="ap-input w-full pl-10"
-              />
-            </div>
-            <div className="md:col-span-4">
-              <select
-                aria-label="Filter by state"
-                value={stateFilter}
-                onChange={(e) => {
-                  setStateFilter(e.target.value);
-                  setVisibleCount(24);
-                }}
-                className="ap-input w-full"
-              >
-                <option value="all">Any state ({availableStates.length} states)</option>
-                {availableStates.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="md:col-span-3">
-              <select
-                aria-label="Filter by institution type"
-                value={institutionType}
-                onChange={(e) => {
-                  setInstitutionType(e.target.value);
-                  setVisibleCount(24);
-                }}
-                className="ap-input w-full"
-              >
-                <option value="all">All institution types</option>
-                <option value="University">Universities</option>
-                <option value="Polytechnic">Polytechnics</option>
-                <option value="Monotechnic">Monotechnics</option>
-                <option value="College of Education">Colleges of Education</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {["all", "Federal", "State", "Private"].map((own) => (
-              <button
-                key={own}
-                type="button"
-                onClick={() => {
-                  setOwnership(own);
-                  setVisibleCount(24);
-                }}
-                className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
-                  ownership === own
-                    ? "bg-navy text-white"
-                    : "bg-ground text-charcoal hover:bg-navy-tint/60"
-                }`}
-              >
-                {own === "all" ? "All ownership" : own}
-              </button>
-            ))}
-            {rankedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setRankedOnly((prev) => !prev);
-                  setVisibleCount(24);
-                }}
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
-                  rankedOnly
-                    ? "bg-burgundy text-white"
-                    : "bg-burgundy-tint text-burgundy hover:bg-burgundy hover:text-white"
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5" />
-                Top Ranked Only ({rankedCount})
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Count Heading */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-navy">
-            {filtered.length}{" "}
-            {filtered.length === 1 ? "institution offers" : "institutions offer"} {course.name}
-          </h2>
-          {compareIds.length > 0 && (
-            <Link
-              href={`/compare?ids=${compareIds.join(",")}`}
-              className="text-sm font-bold text-burgundy hover:underline"
-            >
-              Compare selected ({compareIds.length}) →
-            </Link>
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Stack spacing={2.5}>
+          {/* Course Snapshot Card */}
+          {(course.overview_summary ||
+            course.duration_years ||
+            course.competitiveness_level ||
+            course.career_opportunities) && (
+            <Card>
+              <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+                <Stack spacing={1.5}>
+                  <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", alignItems: "center" }}>
+                    <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, mr: 0.5 }}>
+                      Course Snapshot
+                    </Typography>
+                    {course.duration_years && (
+                      <Chip
+                        size="small"
+                        color="primary"
+                        variant="outlined"
+                        icon={<Clock size={14} />}
+                        label={course.duration_years}
+                      />
+                    )}
+                    {course.competitiveness_level && (
+                      <Chip
+                        size="small"
+                        color="secondary"
+                        icon={<TrendingUp size={14} />}
+                        label={`Competitiveness: ${course.competitiveness_level}`}
+                      />
+                    )}
+                    {rankedCount > 0 && (
+                      <Chip
+                        size="small"
+                        color="primary"
+                        icon={<Trophy size={14} />}
+                        label={`${rankedCount} top-ranked school${rankedCount === 1 ? "" : "s"}`}
+                      />
+                    )}
+                  </Stack>
+                  {course.overview_summary && (
+                    <Typography variant="body2" sx={{ lineHeight: 1.65 }}>
+                      {course.overview_summary}
+                    </Typography>
+                  )}
+                  {course.career_opportunities && (
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+                      <Briefcase size={16} style={{ flexShrink: 0, marginTop: 3 }} />
+                      <Typography variant="body2" color="text.secondary">
+                        <strong>Job opportunities in Nigeria:</strong> {course.career_opportunities}
+                      </Typography>
+                    </Stack>
+                  )}
+                </Stack>
+              </CardContent>
+            </Card>
           )}
-        </div>
 
-        {/* Empty State */}
-        {filtered.length === 0 ? (
-          <div className="ap-card p-8 text-center space-y-3">
-            <h3 className="font-bold text-navy">No institutions match these filters</h3>
-            <p className="text-sm text-muted">
-              Clear a filter or search a related course to see more options.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setOwnership("all");
-                setInstitutionType("all");
-                setStateFilter("all");
-                setSchoolSearch("");
-                setRankedOnly(false);
-              }}
-              className="ap-btn-outline text-sm"
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filtered.slice(0, visibleCount).map((p, idx) => {
-                const isSelectedCompare = compareIds.includes(p.id);
-                return (
-                  <RevealOnScroll key={p.id} delayMs={(idx % 4) * 55}>
-                    <div className="ap-card p-5 h-full flex flex-col justify-between gap-4">
-                    <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <Link
-                            href={`/institutions/${p.institution_slug}`}
-                            className="text-base sm:text-lg font-extrabold text-navy hover:text-burgundy transition-colors"
-                          >
-                            {p.institution_name}
-                          </Link>
-                          <div className="text-xs text-muted mt-0.5">
-                            {p.ownership} · {p.state} · {p.institution_type} · {p.qualification}
-                          </div>
-                        </div>
-                        {p.course_rank !== null && (
-                          <span className="ap-badge-burgundy text-xs shrink-0 whitespace-nowrap">
-                            <Trophy className="w-3 h-3" /> #{p.course_rank} Top Ranked
-                          </span>
-                        )}
-                      </div>
+          {/* Notice */}
+          <Alert severity="warning" icon={<Sparkles size={18} />}>
+            <strong>Requirements vary by institution.</strong> Each card below shows that
+            institution&apos;s own UTME subjects and O&apos;Level requirements
+            {overrideCount > 0
+              ? ` (${overrideCount} school${overrideCount === 1 ? "" : "s"} list specific waiver or subject variations).`
+              : "."}
+            {rankedCount > 0 &&
+              " Rankings reflect national reputation, accreditation pedigree, and admissions demand for guidance — always confirm current requirements with the school."}
+          </Alert>
 
-                      {p.ranking_note && (
-                        <p className="text-xs text-navy/85 font-medium">{p.ranking_note}</p>
-                      )}
+          {/* Filter Paper */}
+          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3.5 }}>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, md: 5 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  value={schoolSearch}
+                  onChange={(e) => {
+                    setSchoolSearch(e.target.value);
+                    setVisibleCount(24);
+                  }}
+                  placeholder="Filter by institution name, code, or state..."
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Search size={17} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="cd-state-label">State</InputLabel>
+                  <Select
+                    labelId="cd-state-label"
+                    label="State"
+                    value={stateFilter}
+                    onChange={(e) => {
+                      setStateFilter(e.target.value);
+                      setVisibleCount(24);
+                    }}
+                  >
+                    <MenuItem value="all">Any state ({availableStates.length} states)</MenuItem>
+                    {availableStates.map((st) => (
+                      <MenuItem key={st} value={st}>
+                        {st}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="cd-type-label">Institution type</InputLabel>
+                  <Select
+                    labelId="cd-type-label"
+                    label="Institution type"
+                    value={institutionType}
+                    onChange={(e) => {
+                      setInstitutionType(e.target.value);
+                      setVisibleCount(24);
+                    }}
+                  >
+                    <MenuItem value="all">All institution types</MenuItem>
+                    <MenuItem value="University">Universities</MenuItem>
+                    <MenuItem value="Polytechnic">Polytechnics</MenuItem>
+                    <MenuItem value="Monotechnic">Monotechnics</MenuItem>
+                    <MenuItem value="College of Education">Colleges of Education</MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+            </Grid>
 
-                      <div className="flex flex-wrap gap-1.5">
-                        {p.competitiveness_tier && (
-                          <span
-                            className={`text-xs ${
-                              p.competitiveness_tier === "Very Competitive"
-                                ? "ap-badge-burgundy"
-                                : "ap-badge-neutral"
-                            }`}
-                          >
-                            {p.competitiveness_tier}
-                          </span>
-                        )}
-                        {p.cutoff_mark ? (
-                          <span className="ap-badge-navy text-xs">
-                            UTME cut-off {p.cutoff_mark} (info only)
-                          </span>
-                        ) : (
-                          <span className="ap-badge-neutral text-xs">
-                            Cut-off: check institution
-                          </span>
-                        )}
-                        {p.olevel_min_credits && (
-                          <span className="ap-badge-navy text-xs">
-                            {p.olevel_min_credits} credits
-                          </span>
-                        )}
-                        {p.has_institution_override && (
-                          <span className="ap-badge-burgundy text-xs">
-                            <Sparkles className="w-3 h-3" /> Institution-specific notes
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="text-xs text-charcoal line-clamp-2">
-                        <strong className="text-navy">UTME:</strong> Use of English +{" "}
-                        {p.utme_subjects_text}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3 pt-1">
-                      <Link
-                        href={`/programmes/${p.id}`}
-                        className="ap-btn-outline flex-1 text-sm"
-                      >
-                        View requirements
-                      </Link>
-                      <label className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-xl border border-border cursor-pointer hover:bg-ground text-sm font-semibold text-charcoal select-none">
-                        <input
-                          type="checkbox"
-                          checked={isSelectedCompare}
-                          onChange={() => toggleCompareId(p.id)}
-                          className="w-4 h-4 accent-navy rounded"
-                        />
-                        Compare
-                      </label>
-                    </div>
-                    </div>
-                  </RevealOnScroll>
-                );
-              })}
-            </div>
-
-            {filtered.length > visibleCount && (
-              <div className="text-center pt-2">
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount((c) => c + 24)}
-                  className="ap-btn-outline"
-                >
-                  Show more institutions ({filtered.length - visibleCount} remaining)
-                </button>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Related Courses */}
-        {relatedCourses.length > 0 && (
-          <div className="pt-6 border-t border-border">
-            <h3 className="text-base font-bold text-navy mb-3">
-              Related courses in {course.faculty_name}
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {relatedCourses.map((rc) => (
-                <Link
-                  key={rc.id}
-                  href={`/courses/${rc.slug}`}
-                  className="px-3.5 py-2 rounded-full bg-white border border-border text-sm font-semibold text-navy hover:border-navy"
-                >
-                  {rc.name} <span className="text-xs text-muted">({rc.institution_count})</span>
-                </Link>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1.75 }}>
+              {["all", "Federal", "State", "Private"].map((own) => (
+                <Chip
+                  key={own}
+                  label={own === "all" ? "All ownership" : own}
+                  clickable
+                  color={ownership === own ? "primary" : "default"}
+                  variant={ownership === own ? "filled" : "outlined"}
+                  onClick={() => {
+                    setOwnership(own);
+                    setVisibleCount(24);
+                  }}
+                />
               ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+              {rankedCount > 0 && (
+                <Chip
+                  icon={<Trophy size={14} />}
+                  label={`Top Ranked Only (${rankedCount})`}
+                  clickable
+                  color="secondary"
+                  variant={rankedOnly ? "filled" : "outlined"}
+                  onClick={() => {
+                    setRankedOnly((prev) => !prev);
+                    setVisibleCount(24);
+                  }}
+                />
+              )}
+            </Stack>
+          </Paper>
+
+          {/* Results Count */}
+          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+            <Typography variant="h6" color="primary.main" sx={{ fontWeight: 800 }}>
+              {filtered.length}{" "}
+              {filtered.length === 1 ? "institution offers" : "institutions offer"} {course.name}
+            </Typography>
+            {compareIds.length > 0 && (
+              <Button
+                component={Link}
+                href={`/compare?ids=${compareIds.join(",")}`}
+                color="secondary"
+                size="small"
+              >
+                Compare selected ({compareIds.length}) →
+              </Button>
+            )}
+          </Stack>
+
+          {filtered.length === 0 ? (
+            <Paper variant="outlined" sx={{ p: 4, textAlign: "center", borderRadius: 4 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "primary.main" }}>
+                No institutions match these filters
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                Clear a filter or search a related course to see more options.
+              </Typography>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setOwnership("all");
+                  setInstitutionType("all");
+                  setStateFilter("all");
+                  setSchoolSearch("");
+                  setRankedOnly(false);
+                }}
+              >
+                Clear filters
+              </Button>
+            </Paper>
+          ) : (
+            <>
+              <Grid container spacing={2}>
+                {filtered.slice(0, visibleCount).map((p, idx) => {
+                  const isSelectedCompare = compareIds.includes(p.id);
+                  return (
+                    <Grid key={p.id} size={{ xs: 12, md: 6 }}>
+                      <RevealOnScroll delayMs={(idx % 4) * 45}>
+                        <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                          <CardContent sx={{ flex: 1, pb: 1 }}>
+                            <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                              <Box>
+                                <Typography
+                                  component={Link}
+                                  href={`/institutions/${p.institution_slug}`}
+                                  variant="subtitle1"
+                                  sx={{
+                                    fontWeight: 800,
+                                    color: "primary.main",
+                                    textDecoration: "none",
+                                    "&:hover": { color: "secondary.main" },
+                                  }}
+                                >
+                                  {p.institution_name}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                                  {p.ownership} · {p.state} · {p.institution_type} · {p.qualification}
+                                </Typography>
+                              </Box>
+                              {p.course_rank !== null && (
+                                <Chip
+                                  size="small"
+                                  color="secondary"
+                                  icon={<Trophy size={13} />}
+                                  label={`#${p.course_rank} Top Ranked`}
+                                  sx={{ flexShrink: 0 }}
+                                />
+                              )}
+                            </Stack>
+
+                            {p.ranking_note && (
+                              <Typography variant="caption" color="primary.main" sx={{ display: "block", fontWeight: 600, mt: 0.75 }}>
+                                {p.ranking_note}
+                              </Typography>
+                            )}
+
+                            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap", mt: 1.25 }}>
+                              {p.competitiveness_tier && (
+                                <Chip
+                                  size="small"
+                                  label={p.competitiveness_tier}
+                                  color={
+                                    p.competitiveness_tier === "Very Competitive"
+                                      ? "secondary"
+                                      : "default"
+                                  }
+                                  variant="outlined"
+                                />
+                              )}
+                              {p.cutoff_mark ? (
+                                <Chip
+                                  size="small"
+                                  color="primary"
+                                  variant="outlined"
+                                  label={`UTME cut-off ${p.cutoff_mark} (info)`}
+                                />
+                              ) : (
+                                <Chip size="small" variant="outlined" label="Cut-off: check school" />
+                              )}
+                              {p.olevel_min_credits && (
+                                <Chip size="small" color="primary" variant="outlined" label={`${p.olevel_min_credits} credits`} />
+                              )}
+                              {p.has_institution_override && (
+                                <Chip
+                                  size="small"
+                                  color="secondary"
+                                  variant="outlined"
+                                  icon={<Sparkles size={12} />}
+                                  label="Institution-specific notes"
+                                />
+                              )}
+                            </Stack>
+
+                            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.25 }}>
+                              <strong>UTME:</strong> Use of English + {p.utme_subjects_text}
+                            </Typography>
+                          </CardContent>
+
+                          <CardActions sx={{ px: 2, pb: 2, pt: 0.5, gap: 1 }}>
+                            <Button
+                              component={Link}
+                              href={`/programmes/${p.id}`}
+                              variant="outlined"
+                              size="small"
+                              sx={{ flex: 1 }}
+                            >
+                              View requirements
+                            </Button>
+                            <Paper variant="outlined" sx={{ px: 1.25, borderRadius: 2.5 }}>
+                              <FormControlLabel
+                                sx={{ m: 0 }}
+                                control={
+                                  <Checkbox
+                                    size="small"
+                                    checked={isSelectedCompare}
+                                    onChange={() => toggleCompareId(p.id)}
+                                  />
+                                }
+                                label={
+                                  <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                                    Compare
+                                  </Typography>
+                                }
+                              />
+                            </Paper>
+                          </CardActions>
+                        </Card>
+                      </RevealOnScroll>
+                    </Grid>
+                  );
+                })}
+              </Grid>
+
+              {filtered.length > visibleCount && (
+                <Box sx={{ textAlign: "center", pt: 1 }}>
+                  <Button variant="outlined" onClick={() => setVisibleCount((c) => c + 24)}>
+                    Show more institutions ({filtered.length - visibleCount} remaining)
+                  </Button>
+                </Box>
+              )}
+            </>
+          )}
+
+          {relatedCourses.length > 0 && (
+            <Box sx={{ pt: 2 }}>
+              <Divider sx={{ mb: 2.5 }} />
+              <Typography variant="subtitle1" color="primary.main" sx={{ fontWeight: 800, mb: 1.5 }}>
+                Related courses in {course.faculty_name}
+              </Typography>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                {relatedCourses.map((rc) => (
+                  <Chip
+                    key={rc.id}
+                    component={Link}
+                    href={`/courses/${rc.slug}`}
+                    clickable
+                    variant="outlined"
+                    label={`${rc.name} (${rc.institution_count})`}
+                    sx={{ bgcolor: "background.paper" }}
+                  />
+                ))}
+              </Stack>
+            </Box>
+          )}
+        </Stack>
+      </Container>
+    </Box>
   );
 }

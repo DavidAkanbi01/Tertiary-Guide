@@ -2,11 +2,35 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import {
+  Box,
+  Container,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  CardActions,
+  TextField,
+  InputAdornment,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Typography,
+  Chip,
+  IconButton,
+  Button,
+  Skeleton,
+  Pagination,
+  Stack,
+} from "@mui/material";
 import { Search, Bookmark, BookmarkCheck, ArrowRight, Building2, MapPin } from "lucide-react";
 import type { InstitutionListItem } from "@/lib/queries";
 import { useShortlist } from "./ShortlistContext";
 import { VerificationBadge } from "./VerificationBadge";
+import { useTheme } from "./ThemeContext";
 import { RevealOnScroll } from "./RevealOnScroll";
+import { BRAND_NAVY, BRAND_NAVY_DARK, BRAND_BURGUNDY } from "@/lib/muiTheme";
 
 interface Props {
   initialItems: InstitutionListItem[];
@@ -32,6 +56,9 @@ export function InstitutionsDirectoryClient({
   initialPage,
 }: Props) {
   const { isInstitutionSaved, toggleSavedInstitution } = useShortlist();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const [q, setQ] = useState(initialQuery);
   const [stateFilter, setStateFilter] = useState(initialState);
   const [institutionType, setInstitutionType] = useState(initialType);
@@ -71,221 +98,260 @@ export function InstitutionsDirectoryClient({
   const totalPages = Math.max(1, Math.ceil(total / 24));
 
   return (
-    <div>
-      <div className="bg-navy text-white py-6 sm:py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1">
+    <Box>
+      <Box sx={{ bgcolor: isDark ? BRAND_NAVY_DARK : BRAND_NAVY, color: "#fff", py: { xs: 3, sm: 4 } }}>
+        <Container maxWidth="lg">
+          <Typography
+            variant="overline"
+            sx={{ color: "rgba(255,255,255,0.72)", fontWeight: 700, display: "block" }}
+          >
             Nigerian Tertiary Institution Directory
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">Find Institutions</h1>
-          <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
+          </Typography>
+          <Typography variant="h3" sx={{ color: "#fff", fontSize: { xs: "1.6rem", sm: "2rem" } }}>
+            Find Institutions
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{ color: "rgba(255,255,255,0.82)", mt: 1, maxWidth: 680, fontSize: { sm: "0.95rem" } }}
+          >
             Browse Universities, Polytechnics, Monotechnics, Colleges of Education, and Innovation
             Enterprise Institutions by state, ownership, and category.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Container>
+      </Box>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="ap-card p-4 sm:p-5 space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-5 relative">
-              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setPage(1);
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Stack spacing={3}>
+          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3.5 }}>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, md: 5 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search institution name or code (e.g. UNILAG, ABU)..."
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Search size={17} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 4, md: 3 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="inst-state-label">State</InputLabel>
+                  <Select
+                    labelId="inst-state-label"
+                    label="State"
+                    value={stateFilter}
+                    onChange={(e) => {
+                      setStateFilter(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <MenuItem value="all">All states</MenuItem>
+                    {states.map((s) => (
+                      <MenuItem key={s} value={s}>
+                        {s}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid size={{ xs: 6, sm: 4, md: 2 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="inst-type-label">Type</InputLabel>
+                  <Select
+                    labelId="inst-type-label"
+                    label="Type"
+                    value={institutionType}
+                    onChange={(e) => {
+                      setInstitutionType(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <MenuItem value="all">All types</MenuItem>
+                    {types.map((t) => (
+                      <MenuItem key={t} value={t}>
+                        {t}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid size={{ xs: 6, sm: 4, md: 2 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="inst-own-label">Ownership</InputLabel>
+                  <Select
+                    labelId="inst-own-label"
+                    label="Ownership"
+                    value={ownership}
+                    onChange={(e) => {
+                      setOwnership(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <MenuItem value="all">All ownership</MenuItem>
+                    <MenuItem value="Federal">Federal</MenuItem>
+                    <MenuItem value="State">State</MenuItem>
+                    <MenuItem value="Private">Private</MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+            </Grid>
+
+            <Stack direction="row" sx={{ mt: 1.5, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+              <Typography variant="caption" color="text.secondary">
+                Showing <strong>{items.length}</strong> of{" "}
+                <strong>{total.toLocaleString()}</strong> institutions
+              </Typography>
+              {(q || stateFilter !== "all" || institutionType !== "all" || ownership !== "all") && (
+                <Button
+                  size="small"
+                  color="secondary"
+                  onClick={() => {
+                    setQ("");
+                    setStateFilter("all");
+                    setInstitutionType("all");
+                    setOwnership("all");
+                    setPage(1);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              )}
+            </Stack>
+          </Paper>
+
+          {loading ? (
+            <Grid container spacing={2}>
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <Grid key={idx} size={{ xs: 12, sm: 6, lg: 4 }}>
+                  <Card>
+                    <CardContent>
+                      <Skeleton variant="text" width="75%" height={28} />
+                      <Skeleton variant="text" width="50%" height={20} />
+                      <Skeleton variant="rounded" width="100%" height={38} sx={{ mt: 2 }} />
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          ) : items.length === 0 ? (
+            <Paper variant="outlined" sx={{ p: 5, textAlign: "center", borderRadius: 4 }}>
+              <Building2 size={32} style={{ opacity: 0.45, margin: "0 auto 8px" }} />
+              <Typography variant="h6" color="primary.main">
+                No institutions match these filters
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Clear a filter or try a different search term.
+              </Typography>
+            </Paper>
+          ) : (
+            <Grid container spacing={2}>
+              {items.map((inst, idx) => {
+                const saved = isInstitutionSaved(inst.id);
+                return (
+                  <Grid key={inst.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                    <RevealOnScroll delayMs={(idx % 6) * 40}>
+                      <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                        <CardContent sx={{ flex: 1, pb: 1 }}>
+                          <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                            <Typography
+                              component={Link}
+                              href={`/institutions/${inst.slug}`}
+                              variant="subtitle1"
+                              sx={{
+                                fontWeight: 800,
+                                color: "primary.main",
+                                textDecoration: "none",
+                                lineHeight: 1.3,
+                                "&:hover": { color: "secondary.main" },
+                              }}
+                            >
+                              {inst.name}
+                            </Typography>
+                            <IconButton
+                              size="small"
+                              onClick={() =>
+                                toggleSavedInstitution({
+                                  id: inst.id,
+                                  name: inst.name,
+                                  slug: inst.slug,
+                                  state: inst.state,
+                                  institution_type: inst.institution_type,
+                                })
+                              }
+                              aria-label={saved ? "Remove from shortlist" : "Save institution"}
+                            >
+                              {saved ? (
+                                <BookmarkCheck size={19} color={BRAND_BURGUNDY} />
+                              ) : (
+                                <Bookmark size={19} />
+                              )}
+                            </IconButton>
+                          </Stack>
+
+                          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mt: 0.75, color: "text.secondary" }}>
+                            <MapPin size={14} />
+                            <Typography variant="caption">
+                              {inst.state} · <Box component="span" sx={{ fontFamily: "monospace" }}>{inst.code}</Box>
+                            </Typography>
+                          </Stack>
+
+                          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap", mt: 1.25 }}>
+                            <Chip size="small" color="primary" variant="outlined" label={inst.ownership} />
+                            <Chip size="small" variant="outlined" label={inst.institution_type} />
+                            <Chip size="small" color="primary" label={`${inst.programme_count} courses`} />
+                            {inst.verification_status === "Verified" && (
+                              <VerificationBadge status={inst.verification_status} />
+                            )}
+                          </Stack>
+                        </CardContent>
+                        <CardActions sx={{ px: 2, pb: 2, pt: 0.5 }}>
+                          <Button
+                            fullWidth
+                            component={Link}
+                            href={`/institutions/${inst.slug}`}
+                            variant="outlined"
+                            size="small"
+                            endIcon={<ArrowRight size={15} />}
+                          >
+                            View offered courses
+                          </Button>
+                        </CardActions>
+                      </Card>
+                    </RevealOnScroll>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          )}
+
+          {!loading && totalPages > 1 && (
+            <Box sx={{ display: "flex", justifyContent: "center", pt: 1 }}>
+              <Pagination
+                count={totalPages}
+                page={page}
+                onChange={(_e, val) => {
+                  setPage(val);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                placeholder="Search institution name or JAMB code (e.g. UNILAG, ABU, FEDPO-ILA)..."
-                className="ap-input w-full pl-10"
+                color="primary"
+                shape="rounded"
               />
-            </div>
-            <div className="md:col-span-3">
-              <select
-                aria-label="Filter by state"
-                value={stateFilter}
-                onChange={(e) => {
-                  setStateFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="ap-input w-full"
-              >
-                <option value="all">All states</option>
-                {states.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <select
-                aria-label="Filter by institution type"
-                value={institutionType}
-                onChange={(e) => {
-                  setInstitutionType(e.target.value);
-                  setPage(1);
-                }}
-                className="ap-input w-full"
-              >
-                <option value="all">All types</option>
-                {types.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <select
-                aria-label="Filter by ownership"
-                value={ownership}
-                onChange={(e) => {
-                  setOwnership(e.target.value);
-                  setPage(1);
-                }}
-                className="ap-input w-full"
-              >
-                <option value="all">All ownership</option>
-                <option value="Federal">Federal</option>
-                <option value="State">State</option>
-                <option value="Private">Private</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>
-              Showing <strong className="text-navy">{items.length}</strong> of{" "}
-              <strong className="text-navy">{total.toLocaleString()}</strong> institutions
-            </span>
-            {(q || stateFilter !== "all" || institutionType !== "all" || ownership !== "all") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQ("");
-                  setStateFilter("all");
-                  setInstitutionType("all");
-                  setOwnership("all");
-                  setPage(1);
-                }}
-                className="font-semibold text-burgundy hover:underline"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="ap-card p-5 animate-pulse space-y-3">
-                <div className="h-5 w-3/4 bg-border rounded" />
-                <div className="h-4 w-1/2 bg-border rounded" />
-                <div className="h-10 w-full bg-border rounded" />
-              </div>
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <div className="ap-card p-8 text-center space-y-3">
-            <Building2 className="w-8 h-8 text-muted mx-auto" />
-            <h2 className="text-lg font-bold text-navy">No institutions match these filters</h2>
-            <p className="text-sm text-muted">Clear a filter or try a different search term.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((inst, idx) => {
-              const saved = isInstitutionSaved(inst.id);
-              return (
-                <RevealOnScroll key={inst.id} delayMs={(idx % 6) * 45}>
-                  <div className="ap-card p-5 h-full flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={`/institutions/${inst.slug}`}
-                        className="text-base font-extrabold text-navy hover:text-burgundy leading-snug"
-                      >
-                        {inst.name}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          toggleSavedInstitution({
-                            id: inst.id,
-                            name: inst.name,
-                            slug: inst.slug,
-                            state: inst.state,
-                            institution_type: inst.institution_type,
-                          })
-                        }
-                        aria-label={saved ? "Remove from shortlist" : "Save institution"}
-                        className="p-2 rounded-lg hover:bg-ground shrink-0"
-                      >
-                        {saved ? (
-                          <BookmarkCheck className="w-5 h-5 text-burgundy" />
-                        ) : (
-                          <Bookmark className="w-5 h-5 text-muted" />
-                        )}
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 text-xs text-muted">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span>{inst.state}</span>
-                      <span>·</span>
-                      <span className="font-mono">{inst.code}</span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      <span className="ap-badge-navy text-xs">{inst.ownership}</span>
-                      <span className="ap-badge-neutral text-xs">{inst.institution_type}</span>
-                      <span className="ap-badge-navy text-xs">
-                        {inst.programme_count} courses
-                      </span>
-                    </div>
-                    {inst.verification_status === "Verified" && (
-                      <div className="pt-1">
-                        <VerificationBadge status={inst.verification_status} />
-                      </div>
-                    )}
-                  </div>
-
-                  <Link href={`/institutions/${inst.slug}`} className="ap-btn-outline w-full text-sm">
-                    View offered courses <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  </div>
-                </RevealOnScroll>
-              );
-            })}
-          </div>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <div className="flex items-center justify-between pt-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="ap-btn-outline text-sm"
-            >
-              Previous
-            </button>
-            <span className="text-sm text-muted">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="ap-btn-outline text-sm"
-            >
-              Next
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+            </Box>
+          )}
+        </Stack>
+      </Container>
+    </Box>
   );
 }

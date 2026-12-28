@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeContext";
 import { ShortlistProvider } from "@/components/ShortlistContext";
@@ -38,12 +39,14 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="antialiased">
-        <ThemeProvider>
-          <ShortlistProvider>
-            <SiteShell>{children}</SiteShell>
-          </ShortlistProvider>
-        </ThemeProvider>
+      <body>
+        <AppRouterCacheProvider options={{ enableCssLayer: true }}>
+          <ThemeProvider>
+            <ShortlistProvider>
+              <SiteShell>{children}</SiteShell>
+            </ShortlistProvider>
+          </ThemeProvider>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );

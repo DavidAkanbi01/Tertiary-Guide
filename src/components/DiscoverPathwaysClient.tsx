@@ -3,19 +3,44 @@
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
+  Box,
+  Container,
+  Grid,
+  Card,
+  CardContent,
+  Paper,
+  Typography,
+  Chip,
+  Button,
+  IconButton,
+  Stack,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  FormControlLabel,
+  Checkbox,
+  Alert,
+  Skeleton,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Divider,
+} from "@mui/material";
+import {
   Plus,
   X,
-  AlertCircle,
   ArrowRight,
   ChevronDown,
-  ChevronUp,
   Info,
   Sparkles,
   GitCompareArrows,
 } from "lucide-react";
 import { OLEVEL_GRADES, type MatchingResult } from "@/lib/matching";
 import { useShortlist } from "./ShortlistContext";
+import { useTheme } from "./ThemeContext";
 import { RevealOnScroll } from "./RevealOnScroll";
+import { BRAND_NAVY, BRAND_NAVY_DARK } from "@/lib/muiTheme";
 
 interface SubjectOption {
   id: number;
@@ -39,6 +64,8 @@ function uid() {
 
 export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: SubjectOption[] }) {
   const { savedProfile, saveLocalProfile, setCompareIds } = useShortlist();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const [examType, setExamType] = useState("WAEC");
   const [examYear, setExamYear] = useState(2025);
@@ -58,9 +85,7 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [result, setResult] = useState<MatchingResult | null>(null);
-  const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
 
-  // Hydrate from previously saved profile if present
   useEffect(() => {
     if (savedProfile && savedProfile.subjects.length > 0) {
       setExamType(savedProfile.examType || "WAEC");
@@ -80,7 +105,6 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
     }
   }, [savedProfile]);
 
-  // Real-time validation matching Result entry with validation.png
   const validation = useMemo(() => {
     const rowErrors: Record<string, string> = {};
     const seen = new Map<string, number>();
@@ -161,7 +185,6 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
     e.preventDefault();
     setTouchedSubmit(true);
     setApiError(null);
-
     if (!validation.isValid) return;
 
     setLoading(true);
@@ -204,567 +227,573 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
   }
 
   return (
-    <div>
-      {/* Navy Banner */}
-      <div className="bg-navy text-white py-6 sm:py-8">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1">
+    <Box>
+      <Box sx={{ bgcolor: isDark ? BRAND_NAVY_DARK : BRAND_NAVY, color: "#fff", py: { xs: 3, sm: 4 } }}>
+        <Container maxWidth="lg">
+          <Typography
+            variant="overline"
+            sx={{ color: "rgba(255,255,255,0.72)", fontWeight: 700, display: "block" }}
+          >
             Help me discover what I can study
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">
+          </Typography>
+          <Typography variant="h3" sx={{ color: "#fff", fontSize: { xs: "1.6rem", sm: "2rem" } }}>
             {result ? "Your possible pathways" : "Discover my pathways"}
-          </h1>
-          <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{ color: "rgba(255,255,255,0.82)", mt: 1, maxWidth: 680, fontSize: { sm: "0.95rem" } }}
+          >
             Enter your WAEC, NECO, or NABTEB subjects and grades. We compare them transparently
-            against each institution&apos;s documented O&apos;Level requirements — no scores, no
-            predictions, just clear academic options.
-          </p>
-        </div>
-      </div>
+            against each institution&apos;s O&apos;Level requirements — no scores, no predictions,
+            just clear academic options.
+          </Typography>
+        </Container>
+      </Box>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN: Subject & Grade Entry Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="lg:col-span-5 ap-card p-5 sm:p-6 space-y-5"
-          noValidate
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-extrabold text-navy">Your O&apos;Level results</h2>
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => applyPreset("science")}
-                className="px-2.5 py-1 rounded-full bg-ground hover:bg-navy-tint text-navy font-semibold"
-              >
-                Science sample
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset("commercial")}
-                className="px-2.5 py-1 rounded-full bg-ground hover:bg-navy-tint text-navy font-semibold"
-              >
-                Commercial
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset("arts")}
-                className="px-2.5 py-1 rounded-full bg-ground hover:bg-navy-tint text-navy font-semibold"
-              >
-                Arts
-              </button>
-            </div>
-          </div>
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Grid container spacing={3} sx={{ alignItems: "flex-start" }}>
+          {/* LEFT: Form Card */}
+          <Grid size={{ xs: 12, lg: 5 }}>
+            <Card component="form" onSubmit={handleSubmit} noValidate>
+              <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+                <Stack spacing={2.5}>
+                  <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                    <Typography variant="h6" color="primary.main" sx={{ fontWeight: 800 }}>
+                      Your O&apos;Level results
+                    </Typography>
+                    <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+                      <Chip size="small" clickable label="Science sample" onClick={() => applyPreset("science")} />
+                      <Chip size="small" clickable label="Commercial" onClick={() => applyPreset("commercial")} />
+                      <Chip size="small" clickable label="Arts" onClick={() => applyPreset("arts")} />
+                    </Stack>
+                  </Stack>
 
-          {/* Examination type pills */}
-          <div>
-            <label className="block text-sm font-bold text-navy mb-2">Examination type</label>
-            <div className="flex flex-wrap gap-2">
-              {EXAM_TYPES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setExamType(t)}
-                  className={`min-h-[38px] px-4 rounded-full text-xs font-bold transition-colors ${
-                    examType === t
-                      ? "bg-navy text-white"
-                      : "bg-ground text-charcoal hover:bg-navy-tint"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-navy mb-1">Examination year</label>
-              <select
-                value={examYear}
-                onChange={(e) => setExamYear(Number(e.target.value))}
-                className="ap-input w-full"
-              >
-                {EXAM_YEARS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-navy mb-1">Institution type</label>
-              <select
-                value={institutionType}
-                onChange={(e) => setInstitutionType(e.target.value)}
-                className="ap-input w-full"
-              >
-                <option value="all">All institutions</option>
-                <option value="University">Universities</option>
-                <option value="Polytechnic">Polytechnics</option>
-                <option value="Monotechnic">Monotechnics</option>
-                <option value="College of Education">Colleges of Education</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Optional Second Sitting */}
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-charcoal cursor-pointer">
-              <input
-                type="checkbox"
-                checked={hasSecondSitting}
-                onChange={(e) => setHasSecondSitting(e.target.checked)}
-                className="w-4 h-4 accent-navy"
-              />
-              Combining two O&apos;Level sittings?
-            </label>
-            {hasSecondSitting && (
-              <select
-                aria-label="Second sitting exam type"
-                value={secondExamType}
-                onChange={(e) => setSecondExamType(e.target.value)}
-                className="ap-input min-h-[36px] py-1 text-xs"
-              >
-                {EXAM_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    2nd: {t}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          {/* Subjects and Grades List */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-bold text-navy">Subjects and grades</label>
-              <span className="text-xs text-muted">{rows.length} entered</span>
-            </div>
-
-            {rows.map((row) => {
-              const rowErr = validation.rowErrors[row.uid];
-              const showErr = Boolean(rowErr && (touchedSubmit || rowErr.includes("already")));
-              return (
-                <div key={row.uid} className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <select
-                      aria-label="Subject"
-                      value={row.subject}
-                      onChange={(e) => updateRow(row.uid, { subject: e.target.value })}
-                      className={`ap-input flex-1 min-w-0 text-sm ${
-                        showErr && rowErr?.includes("already") ? "border-burgundy" : ""
-                      }`}
-                    >
-                      <option value="">Select subject...</option>
-                      {subjectOptions.map((s) => (
-                        <option key={s.id} value={s.name}>
-                          {s.name}
-                        </option>
+                  <Box>
+                    <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 700, mb: 1 }}>
+                      Examination type
+                    </Typography>
+                    <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+                      {EXAM_TYPES.map((t) => (
+                        <Chip
+                          key={t}
+                          label={t}
+                          clickable
+                          color={examType === t ? "primary" : "default"}
+                          variant={examType === t ? "filled" : "outlined"}
+                          onClick={() => setExamType(t)}
+                        />
                       ))}
-                    </select>
+                    </Stack>
+                  </Box>
 
-                    <select
-                      aria-label="Grade"
-                      value={row.grade}
-                      onChange={(e) => updateRow(row.uid, { grade: e.target.value })}
-                      className={`ap-input w-24 text-sm ${
-                        showErr && !row.grade ? "border-burgundy ring-1 ring-burgundy/30" : ""
-                      }`}
-                    >
-                      <option value="">Grade</option>
-                      {OLEVEL_GRADES.map((g) => (
-                        <option key={g} value={g}>
-                          {g}
-                        </option>
-                      ))}
-                    </select>
-
-                    {hasSecondSitting && (
-                      <select
-                        aria-label="Sitting"
-                        value={row.sitting}
-                        onChange={(e) =>
-                          updateRow(row.uid, { sitting: Number(e.target.value) as 1 | 2 })
-                        }
-                        className="ap-input w-16 px-2 text-xs"
-                      >
-                        <option value={1}>S1</option>
-                        <option value={2}>S2</option>
-                      </select>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => removeRow(row.uid)}
-                      aria-label={`Remove ${row.subject || "subject"}`}
-                      className="min-w-[36px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-muted hover:text-burgundy hover:bg-burgundy-tint/50"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  {showErr && <p className="text-xs font-semibold text-burgundy pl-1">{rowErr}</p>}
-                </div>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => addRow(1)}
-              className="ap-btn-outline w-full text-sm mt-2"
-            >
-              <Plus className="w-4 h-4" /> Add subject
-            </button>
-          </div>
-
-          {/* Validation Summary Callout matching Result entry with validation.png */}
-          {touchedSubmit && !validation.isValid && (
-            <div className="rounded-xl bg-burgundy-tint border border-burgundy/30 p-3.5 text-burgundy space-y-1">
-              <div className="text-sm font-extrabold flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {validation.count} {validation.count === 1 ? "thing" : "things"} to fix before we
-                continue
-              </div>
-              <p className="text-xs leading-relaxed">{validation.messages.join(" ")}</p>
-            </div>
-          )}
-
-          {apiError && (
-            <div className="rounded-xl bg-burgundy-tint border border-burgundy/30 p-3.5 text-sm text-burgundy font-medium">
-              {apiError}
-            </div>
-          )}
-
-          {/* Non-eligibility transparency note */}
-          <div className="rounded-xl bg-ground border border-border p-3 text-xs text-muted leading-relaxed">
-            Your grades are used only to find courses whose documented O&apos;Level subjects match.
-            This is course discovery, not an admission check.
-          </div>
-
-          <button type="submit" disabled={loading} className="ap-btn-primary w-full">
-            {loading ? "Evaluating documented requirements..." : "Show possible pathways"}
-          </button>
-        </form>
-
-        {/* RIGHT COLUMN: Explainable Course Pathways Output */}
-        <div className="lg:col-span-7 space-y-4">
-          {!result && !loading && (
-            <div className="space-y-4">
-              <div className="ap-card p-5 sm:p-7 space-y-4">
-                <span className="ap-badge-navy">Transparent matching</span>
-                <h2 className="text-xl font-extrabold text-navy">
-                  Enter your subjects and click &ldquo;Show possible pathways&rdquo;
-                </h2>
-                <p className="text-sm text-muted leading-relaxed">
-                  We compare your results against each school&apos;s own O&apos;Level requirements
-                  separately rather than assuming one universal rule. For each suggested course, you
-                  will see:
-                </p>
-                <ul className="space-y-2 text-sm text-charcoal">
-                  <li className="flex items-start gap-2">
-                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                    <span>Exactly which of your subjects matched each requirement</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                    <span>Any required subjects missing or grades worth reviewing</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                    <span>Where institutions offering the same course disagree</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                    <span>JAMB / UTME subject combinations for every school</span>
-                  </li>
-                </ul>
-              </div>
-
-              <details className="ap-card p-5 group">
-                <summary className="cursor-pointer font-extrabold text-navy text-sm sm:text-base flex items-center justify-between gap-2 list-none">
-                  <span>Not sure what to study? Quick Subject-to-Field Guide</span>
-                  <ChevronDown className="w-4 h-4 text-burgundy shrink-0 transition-transform group-open:rotate-180" />
-                </summary>
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-                  <div className="p-3 rounded-xl bg-ground border border-border">
-                    <div className="font-bold text-navy mb-1">Medical &amp; Health Sciences</div>
-                    <p className="text-muted leading-relaxed">
-                      Strong in <strong>Biology, Chemistry, Physics</strong>? Explore Medicine,
-                      Nursing, Pharmacy, Medical Lab Science, or Dentistry.
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-ground border border-border">
-                    <div className="font-bold text-navy mb-1">Engineering &amp; Technology</div>
-                    <p className="text-muted leading-relaxed">
-                      Strong in <strong>Mathematics, Physics, Further Maths</strong>? Explore
-                      Computer Science, Software, Mechanical, Civil, or Electrical Engineering.
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-ground border border-border">
-                    <div className="font-bold text-navy mb-1">Business &amp; Finance</div>
-                    <p className="text-muted leading-relaxed">
-                      Strong in <strong>Economics, Accounting, Mathematics</strong>? Explore
-                      Accounting, Economics, Banking &amp; Finance, or Business Administration.
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-ground border border-border">
-                    <div className="font-bold text-navy mb-1">Law, Media &amp; Humanities</div>
-                    <p className="text-muted leading-relaxed">
-                      Strong in <strong>Literature, Government, History, CRS/IRS</strong>? Explore
-                      Law, Mass Communication, International Relations, or Political Science.
-                    </p>
-                  </div>
-                </div>
-              </details>
-            </div>
-          )}
-
-          {loading && (
-            <div className="space-y-4">
-              {Array.from({ length: 3 }).map((_, idx) => (
-                <div key={idx} className="ap-card p-6 animate-pulse space-y-3">
-                  <div className="h-5 w-1/3 bg-border rounded" />
-                  <div className="h-4 w-2/3 bg-border rounded" />
-                  <div className="h-12 w-full bg-border rounded" />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {result && !loading && (
-            <>
-              {/* Entered Results Summary Card matching Analysis and recommendations.png */}
-              <div className="ap-card p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-extrabold text-navy">Subjects in your results</h2>
-                  <span className="text-xs text-muted">
-                    {result.examTypesUsed.join(" + ")} · {examYear} ·{" "}
-                    {result.totalCreditsAtC6OrBetter} credit
-                    {result.totalCreditsAtC6OrBetter === 1 ? "" : "s"} (C6+)
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {result.normalizedSubjects.map((s) => (
-                    <span key={s.subject} className="ap-badge-navy text-xs">
-                      {s.subject} {s.grade}
-                    </span>
-                  ))}
-                </div>
-                {(() => {
-                  const strong = result.normalizedSubjects.filter((s) =>
-                    ["A1", "B2", "B3"].includes(s.grade)
-                  );
-                  if (strong.length === 0) return null;
-                  return (
-                    <div className="rounded-xl bg-burgundy-tint/55 border border-burgundy/20 px-3.5 py-2.5 text-xs text-charcoal">
-                      <strong className="text-burgundy">Your strongest subjects (A1–B3):</strong>{" "}
-                      {strong.map((s) => `${s.subject} (${s.grade})`).join(", ")}. Pathways that
-                      build directly on these strengths are highlighted below.
-                    </div>
-                  );
-                })()}
-                <p className="text-xs text-muted">
-                  Evaluated {result.totalProgrammesEvaluated.toLocaleString()} institution-specific
-                  programmes. This is course discovery, not an admission check.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-navy">
-                  Pathways to explore ({result.pathways.length})
-                </h2>
-              </div>
-
-              {result.pathways.length === 0 ? (
-                <div className="ap-card p-6 space-y-2">
-                  <h3 className="font-bold text-navy">No close documented matches yet</h3>
-                  <p className="text-sm text-muted">
-                    We do not invent alternative combinations to inflate suggestions. Try adding
-                    more O&apos;Level subjects (most Nigerian courses document at least 5 credits
-                    including English Language and Mathematics) or explore all courses directly.
-                  </p>
-                  <Link href="/courses" className="ap-btn-outline text-sm mt-2">
-                    Explore all courses
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {result.pathways.map((pathway, idx) => {
-                    const isExpanded = expandedCourseId === pathway.courseId;
-                    const compareSampleIds = pathway.institutionEvaluations
-                      .slice(0, 3)
-                      .map((e) => e.programmeId);
-
-                    return (
-                      <RevealOnScroll key={pathway.courseId} delayMs={Math.min(idx * 55, 220)}>
-                        <article className="ap-card p-5 sm:p-6 space-y-3.5">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h3 className="text-xl font-extrabold text-navy">
-                              {pathway.courseName}
-                            </h3>
-                            <p className="text-xs text-muted">
-                              {pathway.facultyName} · {pathway.totalInstitutionsOffering}{" "}
-                              {pathway.totalInstitutionsOffering === 1
-                                ? "institution"
-                                : "institutions"}{" "}
-                              in database
-                            </p>
-                          </div>
-                          <span
-                            className={
-                              pathway.overallStatus === "subjects_match"
-                                ? "ap-badge-navy"
-                                : "ap-badge-burgundy"
-                            }
-                          >
-                            {pathway.statusLabel}
-                          </span>
-                        </div>
-
-                        <div className="space-y-2 text-sm text-charcoal leading-relaxed">
-                          <p>
-                            <strong className="text-navy">Why suggested:</strong>{" "}
-                            {pathway.whySuggested}
-                          </p>
-                          {pathway.matchingSubjects.length > 0 && (
-                            <p>
-                              <strong className="text-navy">Matching subjects:</strong>{" "}
-                              {pathway.matchingSubjects
-                                .map((m) => `${m.subject} ${m.grade}`)
-                                .join(", ")}
-                            </p>
-                          )}
-                          {pathway.subjectsToPayAttentionTo.length > 0 && (
-                            <p>
-                              <strong className="text-burgundy">May be missing:</strong>{" "}
-                              {pathway.subjectsToPayAttentionTo.join("; ")}
-                            </p>
-                          )}
-                          {pathway.gradesBelowDocumented.length > 0 && (
-                            <p>
-                              <strong className="text-burgundy">
-                                Grades below documented minimum:
-                              </strong>{" "}
-                              {pathway.gradesBelowDocumented
-                                .map(
-                                  (g) =>
-                                    `${g.subject} (entered ${g.studentGrade}, documented ${g.documentedMinGrade})`
-                                )
-                                .join(", ")}
-                            </p>
-                          )}
-                          <p>
-                            <strong className="text-navy">JAMB combination:</strong>{" "}
-                            {pathway.jambCombinationSummary}
-                          </p>
-                          <p>
-                            <strong className="text-navy">Differences across institutions:</strong>{" "}
-                            {pathway.differencesAcrossInstitutions}
-                          </p>
-                        </div>
-
-                        {pathway.limitations.length > 0 && (
-                          <div className="rounded-xl bg-ground border border-border px-3 py-2 text-xs text-muted flex items-start gap-2">
-                            <Info className="w-4 h-4 shrink-0 mt-0.5 text-navy" />
-                            <span>{pathway.limitations.join(" ")}</span>
-                          </div>
-                        )}
-
-                        {/* Per-Institution Breakdown Accordion */}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedCourseId(isExpanded ? null : pathway.courseId)
-                          }
-                          className="text-xs font-bold text-navy hover:text-burgundy inline-flex items-center gap-1"
+                  <Grid container spacing={1.5}>
+                    <Grid size={6}>
+                      <FormControl fullWidth size="small">
+                        <InputLabel id="disc-year-label">Exam year</InputLabel>
+                        <Select
+                          labelId="disc-year-label"
+                          label="Exam year"
+                          value={examYear}
+                          onChange={(e) => setExamYear(Number(e.target.value))}
                         >
-                          {isExpanded ? (
-                            <>
-                              Hide institution breakdown <ChevronUp className="w-4 h-4" />
-                            </>
-                          ) : (
-                            <>
-                              See per-institution breakdown ({pathway.institutionsMatchingCount}{" "}
-                              matching, {pathway.institutionsNeedingAttentionCount} with subjects or
-                              grades to review) <ChevronDown className="w-4 h-4" />
-                            </>
-                          )}
-                        </button>
+                          {EXAM_YEARS.map((y) => (
+                            <MenuItem key={y} value={y}>
+                              {y}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                    <Grid size={6}>
+                      <FormControl fullWidth size="small">
+                        <InputLabel id="disc-type-label">Institution type</InputLabel>
+                        <Select
+                          labelId="disc-type-label"
+                          label="Institution type"
+                          value={institutionType}
+                          onChange={(e) => setInstitutionType(e.target.value)}
+                        >
+                          <MenuItem value="all">All institutions</MenuItem>
+                          <MenuItem value="University">Universities</MenuItem>
+                          <MenuItem value="Polytechnic">Polytechnics</MenuItem>
+                          <MenuItem value="Monotechnic">Monotechnics</MenuItem>
+                          <MenuItem value="College of Education">Colleges of Education</MenuItem>
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                  </Grid>
 
-                        {isExpanded && (
-                          <div className="space-y-2 pt-2 border-t border-border max-h-72 overflow-y-auto pr-1">
-                            {pathway.institutionEvaluations.slice(0, 15).map((ev) => (
-                              <div
-                                key={ev.programmeId}
-                                className="p-3 rounded-xl bg-ground border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          size="small"
+                          checked={hasSecondSitting}
+                          onChange={(e) => setHasSecondSitting(e.target.checked)}
+                        />
+                      }
+                      label={
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                          Combining two sittings?
+                        </Typography>
+                      }
+                    />
+                    {hasSecondSitting && (
+                      <FormControl size="small" sx={{ minWidth: 110 }}>
+                        <Select
+                          value={secondExamType}
+                          onChange={(e) => setSecondExamType(e.target.value)}
+                        >
+                          {EXAM_TYPES.map((t) => (
+                            <MenuItem key={t} value={t}>
+                              2nd: {t}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    )}
+                  </Stack>
+
+                  <Stack spacing={1.25}>
+                    <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                      <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 700 }}>
+                        Subjects and grades
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {rows.length} entered
+                      </Typography>
+                    </Stack>
+
+                    {rows.map((row) => {
+                      const rowErr = validation.rowErrors[row.uid];
+                      const showErr = Boolean(rowErr && (touchedSubmit || rowErr.includes("already")));
+                      return (
+                        <Box key={row.uid}>
+                          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                            <FormControl fullWidth size="small" error={showErr && rowErr?.includes("already")}>
+                              <Select
+                                displayEmpty
+                                value={row.subject}
+                                onChange={(e) => updateRow(row.uid, { subject: e.target.value })}
+                                inputProps={{ "aria-label": "Subject" }}
                               >
-                                <div className="space-y-0.5">
-                                  <div className="font-bold text-navy">
-                                    {ev.institutionName}{" "}
-                                    <span className="font-normal text-muted">
-                                      ({ev.ownership} · {ev.state})
-                                    </span>
-                                  </div>
-                                  <div className="text-muted">
-                                    {ev.category === "subjects_match"
-                                      ? "Entered subjects match documented O'Level requirements."
-                                      : ev.missingSubjects.length > 0
-                                      ? `Subject to add: ${ev.missingSubjects.join(", ")}`
-                                      : ev.gradesBelowDocumented.length > 0
-                                      ? `Grade to review: ${ev.gradesBelowDocumented
-                                          .map((g) => `${g.subject} (${g.studentGrade})`)
-                                          .join(", ")}`
-                                      : ev.creditCountNote ||
-                                        ev.sourceLimitationNote ||
-                                        "Confirm details with school"}
-                                  </div>
-                                </div>
-                                <Link
-                                  href={`/programmes/${ev.programmeId}`}
-                                  className="font-bold text-burgundy hover:underline shrink-0"
-                                >
-                                  Requirements →
-                                </Link>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                                <MenuItem value="">Select subject...</MenuItem>
+                                {subjectOptions.map((s) => (
+                                  <MenuItem key={s.id} value={s.name}>
+                                    {s.name}
+                                  </MenuItem>
+                                ))}
+                              </Select>
+                            </FormControl>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                          {compareSampleIds.length >= 2 ? (
-                            <Link
-                              href={`/compare?ids=${compareSampleIds.join(",")}`}
-                              onClick={() => setCompareIds(compareSampleIds)}
-                              className="ap-btn-outline text-sm"
+                            <FormControl size="small" sx={{ width: 96, flexShrink: 0 }} error={showErr && !row.grade}>
+                              <Select
+                                displayEmpty
+                                value={row.grade}
+                                onChange={(e) => updateRow(row.uid, { grade: e.target.value })}
+                                inputProps={{ "aria-label": "Grade" }}
+                              >
+                                <MenuItem value="">Grade</MenuItem>
+                                {OLEVEL_GRADES.map((g) => (
+                                  <MenuItem key={g} value={g}>
+                                    {g}
+                                  </MenuItem>
+                                ))}
+                              </Select>
+                            </FormControl>
+
+                            {hasSecondSitting && (
+                              <FormControl size="small" sx={{ width: 68, flexShrink: 0 }}>
+                                <Select
+                                  value={row.sitting}
+                                  onChange={(e) =>
+                                    updateRow(row.uid, { sitting: Number(e.target.value) as 1 | 2 })
+                                  }
+                                >
+                                  <MenuItem value={1}>S1</MenuItem>
+                                  <MenuItem value={2}>S2</MenuItem>
+                                </Select>
+                              </FormControl>
+                            )}
+
+                            <IconButton
+                              size="small"
+                              onClick={() => removeRow(row.uid)}
+                              aria-label={`Remove ${row.subject || "subject"}`}
                             >
-                              <GitCompareArrows className="w-4 h-4" /> Compare schools
-                            </Link>
-                          ) : (
-                            <Link
-                              href={`/programmes/${pathway.institutionEvaluations[0].programmeId}`}
-                              className="ap-btn-outline text-sm"
-                            >
-                              View school detail
-                            </Link>
+                              <X size={16} />
+                            </IconButton>
+                          </Stack>
+                          {showErr && (
+                            <Typography variant="caption" color="error" sx={{ pl: 0.5, fontWeight: 600 }}>
+                              {rowErr}
+                            </Typography>
                           )}
-                          <Link
-                            href={`/courses/${pathway.courseSlug}`}
-                            className="ap-btn-primary text-sm"
-                          >
-                            All institutions &amp; requirements <ArrowRight className="w-4 h-4" />
-                          </Link>
-                        </div>
-                        </article>
-                      </RevealOnScroll>
-                    );
-                  })}
-                </div>
+                        </Box>
+                      );
+                    })}
+
+                    <Button variant="outlined" fullWidth startIcon={<Plus size={16} />} onClick={() => addRow(1)}>
+                      Add subject
+                    </Button>
+                  </Stack>
+
+                  {touchedSubmit && !validation.isValid && (
+                    <Alert severity="error">
+                      <strong>
+                        {validation.count} {validation.count === 1 ? "thing" : "things"} to fix
+                        before we continue:
+                      </strong>{" "}
+                      {validation.messages.join(" ")}
+                    </Alert>
+                  )}
+
+                  {apiError && <Alert severity="error">{apiError}</Alert>}
+
+                  <Paper variant="outlined" sx={{ p: 1.5, bgcolor: "background.default" }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Your grades are used only to find courses whose O&apos;Level subjects match.
+                      This is course discovery, not an admission check.
+                    </Typography>
+                  </Paper>
+
+                  <Button type="submit" variant="contained" size="large" fullWidth disabled={loading}>
+                    {loading ? "Evaluating requirements..." : "Show possible pathways"}
+                  </Button>
+                </Stack>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* RIGHT: Pathways Output */}
+          <Grid size={{ xs: 12, lg: 7 }}>
+            <Stack spacing={2}>
+              {!result && !loading && (
+                <>
+                  <Card>
+                    <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
+                      <Stack spacing={2}>
+                        <Box>
+                          <Chip size="small" color="primary" label="Transparent matching" />
+                        </Box>
+                        <Typography variant="h5" color="primary.main">
+                          Enter your subjects and click &ldquo;Show possible pathways&rdquo;
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
+                          We compare your results against each school&apos;s own O&apos;Level
+                          requirements separately rather than assuming one universal rule. For each
+                          suggested course, you will see:
+                        </Typography>
+                        <Stack spacing={1}>
+                          {[
+                            "Exactly which of your subjects matched each requirement",
+                            "Any required subjects missing or grades worth reviewing",
+                            "Where institutions offering the same course disagree",
+                            "JAMB / UTME subject combinations for every school",
+                          ].map((line) => (
+                            <Stack key={line} direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+                              <Sparkles size={16} style={{ flexShrink: 0, marginTop: 3 }} />
+                              <Typography variant="body2">{line}</Typography>
+                            </Stack>
+                          ))}
+                        </Stack>
+                      </Stack>
+                    </CardContent>
+                  </Card>
+
+                  <Accordion>
+                    <AccordionSummary expandIcon={<ChevronDown size={18} />}>
+                      <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 800 }}>
+                        Not sure what to study? Quick Subject-to-Field Guide
+                      </Typography>
+                    </AccordionSummary>
+                    <AccordionDetails>
+                      <Grid container spacing={1.5}>
+                        {[
+                          {
+                            title: "Medical & Health Sciences",
+                            text: "Strong in Biology, Chemistry, Physics? Explore Medicine, Nursing, Pharmacy, Medical Lab Science, or Dentistry.",
+                          },
+                          {
+                            title: "Engineering & Technology",
+                            text: "Strong in Mathematics, Physics, Further Maths? Explore Computer Science, Software, Mechanical, Civil, or Electrical Engineering.",
+                          },
+                          {
+                            title: "Business & Finance",
+                            text: "Strong in Economics, Accounting, Mathematics? Explore Accounting, Economics, Banking & Finance, or Business Administration.",
+                          },
+                          {
+                            title: "Law, Media & Humanities",
+                            text: "Strong in Literature, Government, History, CRS/IRS? Explore Law, Mass Communication, International Relations, or Political Science.",
+                          },
+                        ].map((g) => (
+                          <Grid key={g.title} size={{ xs: 12, sm: 6 }}>
+                            <Paper variant="outlined" sx={{ p: 1.75, bgcolor: "background.default", height: "100%" }}>
+                              <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 700, mb: 0.5 }}>
+                                {g.title}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.55 }}>
+                                {g.text}
+                              </Typography>
+                            </Paper>
+                          </Grid>
+                        ))}
+                      </Grid>
+                    </AccordionDetails>
+                  </Accordion>
+                </>
               )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+
+              {loading &&
+                Array.from({ length: 3 }).map((_, idx) => (
+                  <Card key={idx}>
+                    <CardContent>
+                      <Skeleton variant="text" width="35%" height={28} />
+                      <Skeleton variant="text" width="65%" height={20} />
+                      <Skeleton variant="rounded" width="100%" height={48} sx={{ mt: 1.5 }} />
+                    </CardContent>
+                  </Card>
+                ))}
+
+              {result && !loading && (
+                <>
+                  <Card>
+                    <CardContent sx={{ p: 2.5 }}>
+                      <Stack spacing={1.5}>
+                        <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                          <Typography variant="subtitle1" color="primary.main" sx={{ fontWeight: 800 }}>
+                            Subjects in your results
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {result.examTypesUsed.join(" + ")} · {examYear} ·{" "}
+                            {result.totalCreditsAtC6OrBetter} credit
+                            {result.totalCreditsAtC6OrBetter === 1 ? "" : "s"} (C6+)
+                          </Typography>
+                        </Stack>
+                        <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+                          {result.normalizedSubjects.map((s) => (
+                            <Chip key={s.subject} size="small" color="primary" variant="outlined" label={`${s.subject} ${s.grade}`} />
+                          ))}
+                        </Stack>
+                        {(() => {
+                          const strong = result.normalizedSubjects.filter((s) =>
+                            ["A1", "B2", "B3"].includes(s.grade)
+                          );
+                          if (strong.length === 0) return null;
+                          return (
+                            <Alert severity="success" icon={<Sparkles size={16} />}>
+                              <strong>Your strongest subjects (A1–B3):</strong>{" "}
+                              {strong.map((s) => `${s.subject} (${s.grade})`).join(", ")}. Pathways
+                              that build directly on these strengths are highlighted below.
+                            </Alert>
+                          );
+                        })()}
+                        <Typography variant="caption" color="text.secondary">
+                          Evaluated {result.totalProgrammesEvaluated.toLocaleString()}{" "}
+                          institution-specific programmes. This is course discovery, not an
+                          admission check.
+                        </Typography>
+                      </Stack>
+                    </CardContent>
+                  </Card>
+
+                  <Typography variant="h6" color="primary.main" sx={{ fontWeight: 800 }}>
+                    Pathways to explore ({result.pathways.length})
+                  </Typography>
+
+                  {result.pathways.length === 0 ? (
+                    <Card>
+                      <CardContent sx={{ p: 3 }}>
+                        <Typography variant="subtitle1" color="primary.main" sx={{ fontWeight: 700 }}>
+                          No close documented matches yet
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                          We do not invent alternative combinations to inflate suggestions. Try
+                          adding more O&apos;Level subjects or explore all courses directly.
+                        </Typography>
+                        <Button component={Link} href="/courses" variant="outlined">
+                          Explore all courses
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <Stack spacing={2}>
+                      {result.pathways.map((pathway, idx) => {
+                        const compareSampleIds = pathway.institutionEvaluations
+                          .slice(0, 3)
+                          .map((e) => e.programmeId);
+
+                        return (
+                          <RevealOnScroll key={pathway.courseId} delayMs={Math.min(idx * 45, 200)}>
+                            <Card>
+                              <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+                                <Stack spacing={1.5}>
+                                  <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}>
+                                    <Box>
+                                      <Typography variant="h6" color="primary.main" sx={{ fontWeight: 800 }}>
+                                        {pathway.courseName}
+                                      </Typography>
+                                      <Typography variant="caption" color="text.secondary">
+                                        {pathway.facultyName} · {pathway.totalInstitutionsOffering}{" "}
+                                        {pathway.totalInstitutionsOffering === 1
+                                          ? "institution"
+                                          : "institutions"}
+                                      </Typography>
+                                    </Box>
+                                    <Chip
+                                      size="small"
+                                      color={pathway.overallStatus === "subjects_match" ? "primary" : "secondary"}
+                                      label={pathway.statusLabel}
+                                    />
+                                  </Stack>
+
+                                  <Stack spacing={0.75}>
+                                    <Typography variant="body2">
+                                      <strong>Why suggested:</strong> {pathway.whySuggested}
+                                    </Typography>
+                                    {pathway.matchingSubjects.length > 0 && (
+                                      <Typography variant="body2">
+                                        <strong>Matching subjects:</strong>{" "}
+                                        {pathway.matchingSubjects
+                                          .map((m) => `${m.subject} ${m.grade}`)
+                                          .join(", ")}
+                                      </Typography>
+                                    )}
+                                    {pathway.subjectsToPayAttentionTo.length > 0 && (
+                                      <Typography variant="body2" color="secondary.main">
+                                        <strong>May be missing:</strong>{" "}
+                                        {pathway.subjectsToPayAttentionTo.join("; ")}
+                                      </Typography>
+                                    )}
+                                    {pathway.gradesBelowDocumented.length > 0 && (
+                                      <Typography variant="body2" color="secondary.main">
+                                        <strong>Grades below minimum:</strong>{" "}
+                                        {pathway.gradesBelowDocumented
+                                          .map(
+                                            (g) =>
+                                              `${g.subject} (entered ${g.studentGrade}, min ${g.documentedMinGrade})`
+                                          )
+                                          .join(", ")}
+                                      </Typography>
+                                    )}
+                                    <Typography variant="body2">
+                                      <strong>JAMB combination:</strong>{" "}
+                                      {pathway.jambCombinationSummary}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                      <strong>Differences across schools:</strong>{" "}
+                                      {pathway.differencesAcrossInstitutions}
+                                    </Typography>
+                                  </Stack>
+
+                                  {pathway.limitations.length > 0 && (
+                                    <Alert severity="info" icon={<Info size={16} />}>
+                                      {pathway.limitations.join(" ")}
+                                    </Alert>
+                                  )}
+
+                                  <Accordion>
+                                    <AccordionSummary expandIcon={<ChevronDown size={16} />}>
+                                      <Typography variant="caption" color="primary.main" sx={{ fontWeight: 700 }}>
+                                        Per-institution breakdown ({pathway.institutionsMatchingCount}{" "}
+                                        matching, {pathway.institutionsNeedingAttentionCount} to review)
+                                      </Typography>
+                                    </AccordionSummary>
+                                    <AccordionDetails sx={{ maxHeight: 260, overflowY: "auto" }}>
+                                      <Stack divider={<Divider flexItem />} spacing={1}>
+                                        {pathway.institutionEvaluations.slice(0, 15).map((ev) => (
+                                          <Stack
+                                            key={ev.programmeId}
+                                            direction={{ xs: "column", sm: "row" }}
+                                            spacing={1}
+                                            sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, pt: 0.75 }}
+                                          >
+                                            <Box>
+                                              <Typography variant="caption" color="primary.main" sx={{ fontWeight: 700, display: "block" }}>
+                                                {ev.institutionName}{" "}
+                                                <Box component="span" sx={{ fontWeight: 400, color: "text.secondary" }}>
+                                                  ({ev.ownership} · {ev.state})
+                                                </Box>
+                                              </Typography>
+                                              <Typography variant="caption" color="text.secondary">
+                                                {ev.category === "subjects_match"
+                                                  ? "Entered subjects match O'Level requirements."
+                                                  : ev.missingSubjects.length > 0
+                                                  ? `Subject to add: ${ev.missingSubjects.join(", ")}`
+                                                  : ev.gradesBelowDocumented.length > 0
+                                                  ? `Grade to review: ${ev.gradesBelowDocumented
+                                                      .map((g) => `${g.subject} (${g.studentGrade})`)
+                                                      .join(", ")}`
+                                                  : ev.creditCountNote ||
+                                                    ev.sourceLimitationNote ||
+                                                    "Confirm details with school"}
+                                              </Typography>
+                                            </Box>
+                                            <Button
+                                              component={Link}
+                                              href={`/programmes/${ev.programmeId}`}
+                                              size="small"
+                                              color="secondary"
+                                              sx={{ flexShrink: 0 }}
+                                            >
+                                              Requirements →
+                                            </Button>
+                                          </Stack>
+                                        ))}
+                                      </Stack>
+                                    </AccordionDetails>
+                                  </Accordion>
+
+                                  <Grid container spacing={1.5} sx={{ pt: 0.5 }}>
+                                    <Grid size={{ xs: 12, sm: 6 }}>
+                                      {compareSampleIds.length >= 2 ? (
+                                        <Button
+                                          fullWidth
+                                          component={Link}
+                                          href={`/compare?ids=${compareSampleIds.join(",")}`}
+                                          onClick={() => setCompareIds(compareSampleIds)}
+                                          variant="outlined"
+                                          startIcon={<GitCompareArrows size={16} />}
+                                        >
+                                          Compare schools
+                                        </Button>
+                                      ) : (
+                                        <Button
+                                          fullWidth
+                                          component={Link}
+                                          href={`/programmes/${pathway.institutionEvaluations[0].programmeId}`}
+                                          variant="outlined"
+                                        >
+                                          View school detail
+                                        </Button>
+                                      )}
+                                    </Grid>
+                                    <Grid size={{ xs: 12, sm: 6 }}>
+                                      <Button
+                                        fullWidth
+                                        component={Link}
+                                        href={`/courses/${pathway.courseSlug}`}
+                                        variant="contained"
+                                        endIcon={<ArrowRight size={16} />}
+                                      >
+                                        All institutions
+                                      </Button>
+                                    </Grid>
+                                  </Grid>
+                                </Stack>
+                              </CardContent>
+                            </Card>
+                          </RevealOnScroll>
+                        );
+                      })}
+                    </Stack>
+                  )}
+                </>
+              )}
+            </Stack>
+          </Grid>
+        </Grid>
+      </Container>
+    </Box>
   );
 }

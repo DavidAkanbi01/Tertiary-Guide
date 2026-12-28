@@ -65,6 +65,14 @@ async function run() {
     "GET /courses/law displays ranked top schools including ABU Zaria"
   );
 
+  // 1d. Verify updated support email appears in /about and old email is gone
+  const aboutRes = await fetch(`${BASE}/about`);
+  const aboutHtml = await aboutRes.text();
+  assert(
+    aboutHtml.includes("theakanbiconsult@gmail.com") && !aboutHtml.includes("support@tertiaryguide.ng"),
+    "GET /about displays theakanbiconsult@gmail.com and removes old support email"
+  );
+
   // 1d. Compare options API check
   const optRes = await fetch(`${BASE}/api/compare?mode=options&courseSlug=law`);
   const optData = await optRes.json();

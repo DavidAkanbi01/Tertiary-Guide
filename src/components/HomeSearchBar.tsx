@@ -3,6 +3,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  Box,
+  Paper,
+  InputBase,
+  InputAdornment,
+  Button,
+  List,
+  ListItemButton,
+  ListItemText,
+  Chip,
+  Stack,
+  Typography,
+} from "@mui/material";
 import { Search, ArrowRight } from "lucide-react";
 import { useShortlist } from "./ShortlistContext";
 
@@ -14,7 +27,11 @@ interface Suggestion {
   institution_count: number;
 }
 
-export function HomeSearchBar({ popularCourses }: { popularCourses: Array<{ name: string; slug: string }> }) {
+export function HomeSearchBar({
+  popularCourses,
+}: {
+  popularCourses: Array<{ name: string; slug: string }>;
+}) {
   const router = useRouter();
   const { recordRecentSearch } = useShortlist();
   const [query, setQuery] = useState("");
@@ -65,64 +82,114 @@ export function HomeSearchBar({ popularCourses }: { popularCourses: Array<{ name
   }
 
   return (
-    <div ref={containerRef} className="relative">
-      <form
+    <Box ref={containerRef} sx={{ position: "relative" }}>
+      <Paper
+        component="form"
+        variant="outlined"
         onSubmit={handleSubmit}
-        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white p-1.5 rounded-2xl border border-border-strong shadow-xs"
+        sx={{
+          p: 0.75,
+          borderRadius: 3.5,
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          alignItems: { xs: "stretch", sm: "center" },
+          gap: 1,
+          bgcolor: "background.paper",
+        }}
       >
-        <div className="relative flex-1 flex items-center">
-          <Search className="w-4 h-4 text-muted ml-3 shrink-0" />
-          <input
-            type="text"
-            value={query}
-            onFocus={() => suggestions.length > 0 && setOpen(true)}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a course, e.g. Computer Science, Law, Nursing..."
-            aria-label="Search for a course"
-            className="w-full min-h-[44px] px-3 bg-transparent text-charcoal text-sm sm:text-base focus:outline-none"
-          />
-        </div>
-        <button type="submit" className="ap-btn-primary sm:px-6 rounded-xl">
+        <InputBase
+          value={query}
+          onFocus={() => suggestions.length > 0 && setOpen(true)}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search a course, e.g. Computer Science, Law, Nursing..."
+          inputProps={{ "aria-label": "Search for a course" }}
+          startAdornment={
+            <InputAdornment position="start" sx={{ pl: 1 }}>
+              <Search size={18} />
+            </InputAdornment>
+          }
+          sx={{
+            flex: 1,
+            minHeight: 44,
+            fontSize: { xs: "0.875rem", sm: "0.95rem" },
+            color: "text.primary",
+          }}
+        />
+        <Button type="submit" variant="contained" color="primary" size="large" sx={{ px: 3 }}>
           Search
-        </button>
-      </form>
+        </Button>
+      </Paper>
 
       {open && suggestions.length > 0 && (
-        <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-border shadow-xl z-30 overflow-hidden">
-          {suggestions.map((s) => (
-            <Link
-              key={s.id}
-              href={`/courses/${s.slug}`}
-              onClick={() => {
-                setOpen(false);
-                recordRecentSearch({ label: s.name, href: `/courses/${s.slug}` });
-              }}
-              className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-ground transition-colors border-b last:border-b-0 border-border"
-            >
-              <div>
-                <div className="font-semibold text-navy text-sm">{s.name}</div>
-                <div className="text-xs text-muted">{s.faculty_name}</div>
-              </div>
-              <span className="ap-badge-navy text-xs shrink-0">
-                {s.institution_count} schools <ArrowRight className="w-3 h-3" />
-              </span>
-            </Link>
-          ))}
-        </div>
+        <Paper
+          elevation={8}
+          sx={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            mt: 1,
+            zIndex: 30,
+            borderRadius: 3,
+            overflow: "hidden",
+            border: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <List disablePadding>
+            {suggestions.map((s, idx) => (
+              <ListItemButton
+                key={s.id}
+                component={Link}
+                href={`/courses/${s.slug}`}
+                divider={idx < suggestions.length - 1}
+                onClick={() => {
+                  setOpen(false);
+                  recordRecentSearch({ label: s.name, href: `/courses/${s.slug}` });
+                }}
+                sx={{ gap: 2, py: 1.25 }}
+              >
+                <ListItemText
+                  primary={s.name}
+                  secondary={s.faculty_name}
+                  primaryTypographyProps={{ fontWeight: 700, fontSize: "0.875rem" }}
+                  secondaryTypographyProps={{ fontSize: "0.75rem" }}
+                />
+                <Chip
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  label={`${s.institution_count} schools`}
+                  icon={<ArrowRight size={13} />}
+                  sx={{ flexShrink: 0 }}
+                />
+              </ListItemButton>
+            ))}
+          </List>
+        </Paper>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-muted font-medium">Popular:</span>
+      <Stack
+        direction="row"
+        spacing={1}
+        useFlexGap
+        sx={{ mt: 1.75, flexWrap: "wrap", alignItems: "center" }}
+      >
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+          Popular:
+        </Typography>
         {popularCourses.slice(0, 4).map((c) => (
-          <Link
+          <Chip
             key={c.slug}
+            component={Link}
             href={`/courses/${c.slug}`}
-            className="ap-pill-interactive px-3 py-1.5 rounded-full bg-white border border-border text-charcoal font-medium hover:border-navy hover:text-navy"
-          >
-            {c.name}
-          </Link>
+            label={c.name}
+            clickable
+            size="small"
+            variant="outlined"
+            sx={{ bgcolor: "background.paper", fontWeight: 600 }}
+          />
         ))}
-      </div>
-    </div>
+      </Stack>
+    </Box>
   );
 }

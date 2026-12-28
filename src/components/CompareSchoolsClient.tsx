@@ -3,6 +3,31 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Box,
+  Container,
+  Paper,
+  Card,
+  CardContent,
+  TextField,
+  InputAdornment,
+  Typography,
+  Chip,
+  Button,
+  IconButton,
+  Stack,
+  Grid,
+  List,
+  ListItemButton,
+  ListItemText,
+  TableContainer,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  Divider,
+} from "@mui/material";
+import {
   GitCompareArrows,
   X,
   ArrowRight,
@@ -13,6 +38,8 @@ import {
 } from "lucide-react";
 import type { ProgrammeDetail, CompareOptionItem } from "@/lib/queries";
 import { useShortlist } from "./ShortlistContext";
+import { useTheme } from "./ThemeContext";
+import { BRAND_NAVY, BRAND_NAVY_DARK } from "@/lib/muiTheme";
 
 interface Props {
   initialProgrammes: ProgrammeDetail[];
@@ -24,10 +51,12 @@ const MAX_COMPARE = 4;
 export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Props) {
   const { compareIds, setCompareIds, clearCompare, toggleSavedInstitution, showToast } =
     useShortlist();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const [programmes, setProgrammes] = useState<ProgrammeDetail[]>(initialProgrammes);
   const [loading, setLoading] = useState(false);
 
-  // Add-school picker state
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
   const [options, setOptions] = useState<CompareOptionItem[]>([]);
@@ -36,14 +65,12 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
   const activeCourseSlug = programmes[0]?.course_slug || "";
   const activeCourseName = programmes[0]?.course_name || "";
 
-  // Sync URL cleanly whenever user adds/removes schools
   function syncUrlIds(ids: number[]) {
     if (typeof window === "undefined") return;
     const url = ids.length > 0 ? `/compare?ids=${ids.join(",")}` : "/compare";
     window.history.replaceState(null, "", url);
   }
 
-  // If URL had no ?ids= but context has compareIds, load those automatically
   useEffect(() => {
     if (initialProgrammes.length > 0) {
       setProgrammes(initialProgrammes);
@@ -68,17 +95,13 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
     };
   }, [initialProgrammes, compareIds]);
 
-  // Load candidate schools to compare with (same course by default when >= 1 selected, else searchable)
   useEffect(() => {
     const shouldFetch = pickerOpen || programmes.length === 0 || programmes.length < MAX_COMPARE;
     if (!shouldFetch) return;
     let active = true;
     const timer = setTimeout(() => {
       setOptionsLoading(true);
-      const sp = new URLSearchParams({
-        mode: "options",
-        limit: "24",
-      });
+      const sp = new URLSearchParams({ mode: "options", limit: "24" });
       if (activeCourseSlug && !pickerQuery.trim().includes(":")) {
         sp.set("courseSlug", activeCourseSlug);
       }
@@ -100,7 +123,6 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
           if (active) setOptionsLoading(false);
         });
     }, 180);
-
     return () => {
       active = false;
       clearTimeout(timer);
@@ -152,10 +174,8 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
     [options]
   );
 
-  const valuesDiffer = (vals: string[]) => {
-    const normalized = vals.map((v) => v.trim().toLowerCase());
-    return new Set(normalized).size > 1;
-  };
+  const valuesDiffer = (vals: string[]) =>
+    new Set(vals.map((v) => v.trim().toLowerCase())).size > 1;
 
   const rows: Array<{
     label: string;
@@ -171,18 +191,23 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
             ),
             values: programmes.map((p) =>
               p.course_rank ? (
-                <div key={`rk-${p.id}`} className="space-y-1">
-                  <span className="ap-badge-burgundy text-xs">
-                    <Trophy className="w-3 h-3" /> #{p.course_rank} Top Ranked
-                  </span>
+                <Stack key={`rk-${p.id}`} spacing={0.5} sx={{ alignItems: "flex-start" }}>
+                  <Chip
+                    size="small"
+                    color="secondary"
+                    icon={<Trophy size={12} />}
+                    label={`#${p.course_rank} Top Ranked`}
+                  />
                   {p.ranking_note && (
-                    <div className="text-[11px] text-muted leading-snug">{p.ranking_note}</div>
+                    <Typography variant="caption" color="text.secondary">
+                      {p.ranking_note}
+                    </Typography>
                   )}
-                </div>
+                </Stack>
               ) : (
-                <span key={`rk-${p.id}`} className="text-xs text-muted">
+                <Typography key={`rk-${p.id}`} variant="caption" color="text.secondary">
                   Not in national top 10
-                </span>
+                </Typography>
               )
             ),
           },
@@ -191,20 +216,17 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
             differs: valuesDiffer(programmes.map((p) => p.competitiveness_tier || "unknown")),
             values: programmes.map((p) =>
               p.competitiveness_tier ? (
-                <span
+                <Chip
                   key={`comp-${p.id}`}
-                  className={`text-xs ${
-                    p.competitiveness_tier === "Very Competitive"
-                      ? "ap-badge-burgundy"
-                      : "ap-badge-navy"
-                  }`}
-                >
-                  {p.competitiveness_tier}
-                </span>
+                  size="small"
+                  color={p.competitiveness_tier === "Very Competitive" ? "secondary" : "primary"}
+                  variant="outlined"
+                  label={p.competitiveness_tier}
+                />
               ) : (
-                <span key={`comp-${p.id}`} className="text-xs text-muted">
+                <Typography key={`comp-${p.id}`} variant="caption" color="text.secondary">
                   Check institution
-                </span>
+                </Typography>
               )
             ),
           },
@@ -227,40 +249,36 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
             label: "UTME subjects",
             differs: valuesDiffer(programmes.map((p) => p.utme_subjects_text)),
             values: programmes.map((p) => (
-              <div key={`u-${p.id}`} className="text-xs leading-relaxed">
-                <strong className="text-navy">Use of English</strong> + {p.utme_subjects_text}
-              </div>
+              <Typography key={`u-${p.id}`} variant="caption" sx={{ lineHeight: 1.5 }}>
+                <strong>Use of English</strong> + {p.utme_subjects_text}
+              </Typography>
             )),
           },
           {
             label: "O'Level requirements",
             differs: valuesDiffer(programmes.map((p) => p.olevel_summary_text)),
             values: programmes.map((p) => (
-              <div key={`o-${p.id}`} className="text-xs leading-relaxed">
+              <Typography key={`o-${p.id}`} variant="caption" sx={{ lineHeight: 1.5 }}>
                 {p.olevel_summary_text}
-              </div>
+              </Typography>
             )),
           },
           {
             label: "Required credits & sittings",
             differs: valuesDiffer(
-              programmes.map(
-                (p) => `${p.olevel_min_credits ?? "?"}-${p.olevel_max_sittings ?? "?"}`
-              )
+              programmes.map((p) => `${p.olevel_min_credits ?? "?"}-${p.olevel_max_sittings ?? "?"}`)
             ),
             values: programmes.map((p) => (
-              <div key={`cs-${p.id}`} className="text-xs space-y-1">
-                <div>
-                  {p.olevel_min_credits
-                    ? `${p.olevel_min_credits} credits (C6+)`
-                    : "Not specified"}
-                </div>
-                <div className="text-muted">
+              <Stack key={`cs-${p.id}`} spacing={0.25}>
+                <Typography variant="caption">
+                  {p.olevel_min_credits ? `${p.olevel_min_credits} credits (C6+)` : "Not specified"}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
                   {p.olevel_max_sittings
                     ? `Max ${p.olevel_max_sittings} sitting(s)`
                     : "Sittings: check institution"}
-                </div>
-              </div>
+                </Typography>
+              </Stack>
             )),
           },
           {
@@ -268,13 +286,13 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
             differs: valuesDiffer(programmes.map((p) => String(p.cutoff_mark ?? "none"))),
             values: programmes.map((p) =>
               p.cutoff_mark ? (
-                <span key={`co-${p.id}`} className="font-bold text-navy">
+                <Typography key={`co-${p.id}`} variant="subtitle2" color="primary.main" sx={{ fontWeight: 800 }}>
                   {p.cutoff_mark}
-                </span>
+                </Typography>
               ) : (
-                <span key={`co-${p.id}`} className="text-muted text-xs">
+                <Typography key={`co-${p.id}`} variant="caption" color="text.secondary">
                   Check with institution
-                </span>
+                </Typography>
               )
             ),
           },
@@ -282,12 +300,11 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
             label: "Direct Entry",
             differs: valuesDiffer(programmes.map((p) => p.direct_entry_text)),
             values: programmes.map((p) => (
-              <div key={`de-${p.id}`} className="text-xs leading-relaxed">
-                {p.direct_entry_text &&
-                p.direct_entry_text !== "Not in supplied documents"
+              <Typography key={`de-${p.id}`} variant="caption" sx={{ lineHeight: 1.5 }}>
+                {p.direct_entry_text && p.direct_entry_text !== "Not in supplied documents"
                   ? p.direct_entry_text
                   : "Check with institution"}
-              </div>
+              </Typography>
             )),
           },
           {
@@ -295,14 +312,14 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
             differs: valuesDiffer(programmes.map((p) => p.special_considerations_text || "none")),
             values: programmes.map((p) =>
               p.special_considerations_text ? (
-                <div key={`sp-${p.id}`} className="text-xs leading-relaxed text-burgundy">
+                <Typography key={`sp-${p.id}`} variant="caption" color="secondary.main" sx={{ lineHeight: 1.5 }}>
                   {p.special_considerations_text.slice(0, 260)}
                   {p.special_considerations_text.length > 260 ? "..." : ""}
-                </div>
+                </Typography>
               ) : (
-                <span key={`sp-${p.id}`} className="text-xs text-muted">
+                <Typography key={`sp-${p.id}`} variant="caption" color="text.secondary">
                   None specified
-                </span>
+                </Typography>
               )
             ),
           },
@@ -310,151 +327,169 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
       : [];
 
   return (
-    <div>
-      <div className="bg-navy text-white py-6 sm:py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1">
+    <Box>
+      <Box sx={{ bgcolor: isDark ? BRAND_NAVY_DARK : BRAND_NAVY, color: "#fff", py: { xs: 3, sm: 4 } }}>
+        <Container maxWidth="lg">
+          <Typography
+            variant="overline"
+            sx={{ color: "rgba(255,255,255,0.72)", fontWeight: 700, display: "block" }}
+          >
             Side-by-side institutional requirements
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">Compare Schools</h1>
-          <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
+          </Typography>
+          <Typography variant="h3" sx={{ color: "#fff", fontSize: { xs: "1.6rem", sm: "2rem" } }}>
+            Compare Schools
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{ color: "rgba(255,255,255,0.82)", mt: 1, maxWidth: 680, fontSize: { sm: "0.95rem" } }}
+          >
             Compare up to {MAX_COMPARE} institutions side by side for course rank, competitiveness,
             UTME combinations, O&apos;Level subjects, and cut-off reference marks.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Container>
+      </Box>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {/* Inline School Picker when empty OR when user can still add another school */}
-        {programmes.length === 0 && !loading && (
-          <div className="ap-card p-5 sm:p-7 space-y-5">
-            <div className="flex items-start gap-3">
-              <GitCompareArrows className="w-7 h-7 text-burgundy shrink-0 mt-0.5" />
-              <div>
-                <h2 className="text-xl font-extrabold text-navy">
-                  Pick a school &amp; course to start comparing
-                </h2>
-                <p className="text-sm text-muted mt-1">
-                  Search any school or course below to add it right away, or open one of these
-                  popular courses:
-                </p>
-              </div>
-            </div>
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Stack spacing={2.5}>
+          {programmes.length === 0 && !loading && (
+            <Card>
+              <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
+                <Stack spacing={2.5}>
+                  <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
+                    <GitCompareArrows size={28} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <Box>
+                      <Typography variant="h5" color="primary.main">
+                        Pick a school &amp; course to start comparing
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                        Search any school or course below to add it right away, or open one of these
+                        popular courses:
+                      </Typography>
+                    </Box>
+                  </Stack>
 
-            <div className="relative">
-              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={pickerQuery}
-                onChange={(e) => setPickerQuery(e.target.value)}
-                placeholder="Search school or course, e.g. UI Medicine, ABU Law, UNILAG Computer Science..."
-                className="ap-input w-full pl-10"
-              />
-            </div>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    value={pickerQuery}
+                    onChange={(e) => setPickerQuery(e.target.value)}
+                    placeholder="Search school or course, e.g. UI Medicine, ABU Law, UNILAG Computer Science..."
+                    slotProps={{
+                      input: {
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <Search size={17} />
+                          </InputAdornment>
+                        ),
+                      },
+                    }}
+                  />
 
-            {optionsLoading ? (
-              <div className="text-xs text-muted">Searching institutions...</div>
-            ) : (
-              options.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
-                  {options.slice(0, 12).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => addSchoolById(opt.id)}
-                      className="text-left p-3 rounded-xl border border-border bg-ground hover:border-navy hover:bg-navy-tint/40 transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-burgundy truncate">
-                            {opt.course_name}
-                          </div>
-                          <div className="text-sm font-bold text-navy truncate">
-                            {opt.institution_name}
-                          </div>
-                          <div className="text-[11px] text-muted">
-                            {opt.ownership} · {opt.state}
-                          </div>
-                        </div>
-                        <Plus className="w-4 h-4 text-navy shrink-0 mt-1" />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )
-            )}
+                  {optionsLoading ? (
+                    <Typography variant="caption" color="text.secondary">
+                      Searching institutions...
+                    </Typography>
+                  ) : (
+                    options.length > 0 && (
+                      <Grid container spacing={1.5} sx={{ maxHeight: 280, overflowY: "auto" }}>
+                        {options.slice(0, 12).map((opt) => (
+                          <Grid key={opt.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                            <Paper
+                              variant="outlined"
+                              onClick={() => addSchoolById(opt.id)}
+                              sx={{
+                                p: 1.5,
+                                cursor: "pointer",
+                                "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
+                              }}
+                            >
+                              <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1 }}>
+                                <Box sx={{ minWidth: 0 }}>
+                                  <Typography variant="caption" color="secondary.main" sx={{ fontWeight: 700, display: "block" }} noWrap>
+                                    {opt.course_name}
+                                  </Typography>
+                                  <Typography variant="body2" color="primary.main" sx={{ fontWeight: 700 }} noWrap>
+                                    {opt.institution_name}
+                                  </Typography>
+                                  <Typography variant="caption" color="text.secondary">
+                                    {opt.ownership} · {opt.state}
+                                  </Typography>
+                                </Box>
+                                <Plus size={16} />
+                              </Stack>
+                            </Paper>
+                          </Grid>
+                        ))}
+                      </Grid>
+                    )
+                  )}
 
-            <div className="pt-2 border-t border-border">
-              <div className="text-xs font-bold uppercase tracking-wider text-muted mb-2.5">
-                Popular courses
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {popularCourses.map((c) => (
-                  <Link
-                    key={c.slug}
-                    href={`/courses/${c.slug}`}
-                    className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-full bg-ground border border-border text-xs sm:text-sm font-semibold text-navy hover:border-navy"
-                  >
-                    {c.name} <span className="text-xs text-muted">({c.institution_count})</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+                  <Divider />
+                  <Box>
+                    <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: "block", mb: 1 }}>
+                      Popular courses
+                    </Typography>
+                    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                      {popularCourses.map((c) => (
+                        <Chip
+                          key={c.slug}
+                          component={Link}
+                          href={`/courses/${c.slug}`}
+                          clickable
+                          variant="outlined"
+                          label={`${c.name} (${c.institution_count})`}
+                          icon={<ArrowRight size={13} />}
+                        />
+                      ))}
+                    </Stack>
+                  </Box>
+                </Stack>
+              </CardContent>
+            </Card>
+          )}
 
-        {programmes.length > 0 && (
-          <>
-            {/* Add Another School to Compare Bar */}
-            {programmes.length < MAX_COMPARE && (
-              <div className="ap-card p-4 sm:p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-extrabold text-navy inline-flex items-center gap-2">
-                      <Plus className="w-4 h-4 text-burgundy" />
-                      Add another school to compare ({programmes.length}/{MAX_COMPARE} selected)
-                    </h2>
-                    <p className="text-xs text-muted mt-0.5">
-                      Showing other schools offering{" "}
-                      <strong className="text-charcoal">{activeCourseName}</strong>.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPickerOpen((o) => !o)}
-                    className="ap-btn-outline text-xs min-h-[36px] px-3"
-                  >
-                    {pickerOpen ? "Hide search" : "Search all schools"}
-                  </button>
-                </div>
+          {programmes.length > 0 && (
+            <>
+              {programmes.length < MAX_COMPARE && (
+                <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3.5 }}>
+                  <Stack spacing={1.75}>
+                    <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                      <Box>
+                        <Typography variant="subtitle2" color="primary.main" sx={{ fontWeight: 800, display: "flex", alignItems: "center", gap: 0.75 }}>
+                          <Plus size={16} /> Add another school to compare ({programmes.length}/{MAX_COMPARE} selected)
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Showing other schools offering <strong>{activeCourseName}</strong>.
+                        </Typography>
+                      </Box>
+                      <Button size="small" variant="outlined" onClick={() => setPickerOpen((o) => !o)}>
+                        {pickerOpen ? "Hide search" : "Search all schools"}
+                      </Button>
+                    </Stack>
 
-                {/* Quick-add chips for top-ranked schools */}
-                {quickAddRanked.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                      Quick add top-ranked:
-                    </span>
-                    {quickAddRanked.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => addSchoolById(opt.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-burgundy-tint/70 border border-burgundy/25 text-burgundy text-xs font-semibold hover:bg-burgundy hover:text-white transition-colors cursor-pointer"
-                      >
-                        <Trophy className="w-3 h-3" />#{opt.course_rank} {opt.institution_code}
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    ))}
-                  </div>
-                )}
+                    {quickAddRanked.length > 0 && (
+                      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", alignItems: "center" }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                          Quick add top-ranked:
+                        </Typography>
+                        {quickAddRanked.map((opt) => (
+                          <Chip
+                            key={opt.id}
+                            clickable
+                            size="small"
+                            color="secondary"
+                            variant="outlined"
+                            icon={<Trophy size={12} />}
+                            label={`#${opt.course_rank} ${opt.institution_code}`}
+                            onClick={() => addSchoolById(opt.id)}
+                          />
+                        ))}
+                      </Stack>
+                    )}
 
-                {/* Always-visible compact dropdown/search picker */}
-                <div className="space-y-2">
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
+                    <TextField
+                      fullWidth
+                      size="small"
                       value={pickerQuery}
                       onFocus={() => setPickerOpen(true)}
                       onChange={(e) => {
@@ -462,149 +497,185 @@ export function CompareSchoolsClient({ initialProgrammes, popularCourses }: Prop
                         setPickerOpen(true);
                       }}
                       placeholder={`Search another school offering ${activeCourseName} (e.g. UNILAG, ABU, OAU, UI)...`}
-                      className="ap-input w-full pl-10 text-sm"
+                      slotProps={{
+                        input: {
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <Search size={17} />
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
                     />
-                  </div>
 
-                  {pickerOpen && (
-                    <div className="rounded-xl border border-border bg-ground p-2.5 max-h-56 overflow-y-auto space-y-1.5">
-                      {optionsLoading ? (
-                        <div className="p-2 text-xs text-muted">Loading schools...</div>
-                      ) : options.length === 0 ? (
-                        <div className="p-2 text-xs text-muted">
-                          No matching schools found. Try a different name or state.
-                        </div>
-                      ) : (
-                        options.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => addSchoolById(opt.id)}
-                            className="w-full text-left px-3 py-2 rounded-lg bg-white border border-border hover:border-navy flex items-center justify-between gap-3 transition-colors cursor-pointer"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-sm font-bold text-navy truncate">
-                                {opt.institution_name}
-                              </div>
-                              <div className="text-xs text-muted">
-                                {opt.ownership} · {opt.state}
-                                {opt.course_rank ? ` · #${opt.course_rank} Top Ranked` : ""}
-                              </div>
-                            </div>
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-burgundy shrink-0">
-                              <Plus className="w-3.5 h-3.5" /> Add
-                            </span>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 text-xs sm:text-sm text-charcoal">
-                <span className="ap-badge-burgundy">Differs</span>
-                <span>marks rows where the selected schools disagree.</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={saveAllToShortlist}
-                  className="ap-btn-outline text-xs min-h-[38px] px-3.5"
-                >
-                  <Bookmark className="w-3.5 h-3.5" /> Save shortlist
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearCompare();
-                    setProgrammes([]);
-                    syncUrlIds([]);
-                  }}
-                  className="text-xs font-semibold text-burgundy hover:underline px-2 cursor-pointer"
-                >
-                  Clear comparison
-                </button>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="ap-card p-8 text-center text-sm text-muted">
-                Updating comparison...
-              </div>
-            ) : (
-              <div className="ap-card overflow-x-auto">
-                <table className="w-full min-w-[680px] text-sm border-collapse">
-                  <thead>
-                    <tr className="border-b border-border bg-ground/70">
-                      <th className="p-4 text-left text-xs font-bold uppercase tracking-wider text-muted w-48 align-top">
-                        Requirement field
-                      </th>
-                      {programmes.map((p) => (
-                        <th key={p.id} className="p-4 text-left align-top min-w-[210px]">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <div className="text-xs font-semibold text-burgundy">
-                                {p.course_name}
-                              </div>
-                              <Link
-                                href={`/programmes/${p.id}`}
-                                className="text-base font-extrabold text-navy hover:underline"
+                    {pickerOpen && (
+                      <Paper variant="outlined" sx={{ maxHeight: 240, overflowY: "auto", borderRadius: 2.5 }}>
+                        {optionsLoading ? (
+                          <Typography variant="caption" color="text.secondary" sx={{ p: 2, display: "block" }}>
+                            Loading schools...
+                          </Typography>
+                        ) : options.length === 0 ? (
+                          <Typography variant="caption" color="text.secondary" sx={{ p: 2, display: "block" }}>
+                            No matching schools found. Try a different name or state.
+                          </Typography>
+                        ) : (
+                          <List disablePadding dense>
+                            {options.map((opt, idx) => (
+                              <ListItemButton
+                                key={opt.id}
+                                divider={idx < options.length - 1}
+                                onClick={() => addSchoolById(opt.id)}
                               >
-                                {p.institution_name}
-                              </Link>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => removeSchool(p.id)}
-                              aria-label={`Remove ${p.institution_name}`}
-                              className="p-1.5 rounded-lg hover:bg-white text-muted hover:text-burgundy shrink-0 cursor-pointer"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {rows.map((row) => (
-                      <tr key={row.label} className={row.differs ? "bg-burgundy-tint/15" : ""}>
-                        <td className="p-4 align-top font-bold text-navy">
-                          <div>{row.label}</div>
-                          {row.differs && (
-                            <span className="ap-badge-burgundy text-[11px] mt-1.5">Differs</span>
-                          )}
-                        </td>
-                        {row.values.map((val, idx) => (
-                          <td key={idx} className="p-4 align-top text-charcoal">
-                            {val}
-                          </td>
+                                <ListItemText
+                                  primary={opt.institution_name}
+                                  secondary={`${opt.ownership} · ${opt.state}${
+                                    opt.course_rank ? ` · #${opt.course_rank} Top Ranked` : ""
+                                  }`}
+                                  primaryTypographyProps={{ fontWeight: 700, fontSize: "0.85rem" }}
+                                />
+                                <Chip size="small" color="secondary" variant="outlined" label="Add" icon={<Plus size={12} />} />
+                              </ListItemButton>
+                            ))}
+                          </List>
+                        )}
+                      </Paper>
+                    )}
+                  </Stack>
+                </Paper>
+              )}
+
+              <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                  <Chip size="small" color="secondary" label="Differs" />
+                  <Typography variant="caption" color="text.secondary">
+                    marks rows where the selected schools disagree.
+                  </Typography>
+                </Stack>
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<Bookmark size={14} />}
+                    onClick={saveAllToShortlist}
+                  >
+                    Save shortlist
+                  </Button>
+                  <Button
+                    size="small"
+                    color="secondary"
+                    onClick={() => {
+                      clearCompare();
+                      setProgrammes([]);
+                      syncUrlIds([]);
+                    }}
+                  >
+                    Clear comparison
+                  </Button>
+                </Stack>
+              </Stack>
+
+              {loading ? (
+                <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Updating comparison...
+                  </Typography>
+                </Paper>
+              ) : (
+                <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 3.5 }}>
+                  <Table sx={{ minWidth: 680 }}>
+                    <TableHead>
+                      <TableRow sx={{ bgcolor: isDark ? "rgba(255,255,255,0.03)" : "rgba(16,42,67,0.03)" }}>
+                        <TableCell sx={{ width: 190, verticalAlign: "top" }}>
+                          <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+                            Requirement field
+                          </Typography>
+                        </TableCell>
+                        {programmes.map((p) => (
+                          <TableCell key={p.id} sx={{ minWidth: 210, verticalAlign: "top" }}>
+                            <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                              <Box>
+                                <Typography variant="caption" color="secondary.main" sx={{ fontWeight: 700, display: "block" }}>
+                                  {p.course_name}
+                                </Typography>
+                                <Typography
+                                  component={Link}
+                                  href={`/programmes/${p.id}`}
+                                  variant="subtitle2"
+                                  color="primary.main"
+                                  sx={{ fontWeight: 800, textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
+                                >
+                                  {p.institution_name}
+                                </Typography>
+                              </Box>
+                              <IconButton
+                                size="small"
+                                onClick={() => removeSchool(p.id)}
+                                aria-label={`Remove ${p.institution_name}`}
+                              >
+                                <X size={16} />
+                              </IconButton>
+                            </Stack>
+                          </TableCell>
                         ))}
-                      </tr>
-                    ))}
-                    <tr>
-                      <td className="p-4 font-bold text-navy">Full detail</td>
-                      {programmes.map((p) => (
-                        <td key={`link-${p.id}`} className="p-4">
-                          <Link
-                            href={`/programmes/${p.id}`}
-                            className="ap-btn-primary text-xs w-full min-h-[40px]"
-                          >
-                            View full requirements
-                          </Link>
-                        </td>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {rows.map((row) => (
+                        <TableRow
+                          key={row.label}
+                          sx={
+                            row.differs
+                              ? {
+                                  bgcolor: isDark
+                                    ? "rgba(244,143,177,0.06)"
+                                    : "rgba(109,31,58,0.04)",
+                                }
+                              : undefined
+                          }
+                        >
+                          <TableCell sx={{ verticalAlign: "top" }}>
+                            <Typography variant="body2" color="primary.main" sx={{ fontWeight: 700 }}>
+                              {row.label}
+                            </Typography>
+                            {row.differs && (
+                              <Chip size="small" color="secondary" label="Differs" sx={{ mt: 0.75, height: 22 }} />
+                            )}
+                          </TableCell>
+                          {row.values.map((val, idx) => (
+                            <TableCell key={idx} sx={{ verticalAlign: "top" }}>
+                              {val}
+                            </TableCell>
+                          ))}
+                        </TableRow>
                       ))}
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+                      <TableRow>
+                        <TableCell>
+                          <Typography variant="body2" color="primary.main" sx={{ fontWeight: 700 }}>
+                            Full detail
+                          </Typography>
+                        </TableCell>
+                        {programmes.map((p) => (
+                          <TableCell key={`link-${p.id}`}>
+                            <Button
+                              fullWidth
+                              component={Link}
+                              href={`/programmes/${p.id}`}
+                              variant="contained"
+                              size="small"
+                            >
+                              View full requirements
+                            </Button>
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </>
+          )}
+        </Stack>
+      </Container>
+    </Box>
   );
 }
