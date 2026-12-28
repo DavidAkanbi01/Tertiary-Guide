@@ -205,13 +205,13 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
 
   return (
     <div>
-      {/* Navy Banner matching Result entry & Analysis blueprints */}
-      <div className="bg-navy text-white py-8">
+      {/* Navy Banner */}
+      <div className="bg-navy text-white py-6 sm:py-8">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1">
-            Journey B · Help me discover what I can study
+            Help me discover what I can study
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold">
+          <h1 className="text-2xl sm:text-3xl font-extrabold">
             {result ? "Your possible pathways" : "Discover my pathways"}
           </h1>
           <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
@@ -449,34 +449,73 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
         {/* RIGHT COLUMN: Explainable Course Pathways Output */}
         <div className="lg:col-span-7 space-y-4">
           {!result && !loading && (
-            <div className="ap-card p-6 sm:p-8 space-y-4">
-              <span className="ap-badge-navy">Transparent matching</span>
-              <h2 className="text-xl font-extrabold text-navy">
-                Enter your subjects and click &ldquo;Show possible pathways&rdquo;
-              </h2>
-              <p className="text-sm text-muted leading-relaxed">
-                We evaluate every institution&apos;s documented O&apos;Level requirements
-                separately rather than assuming one universal rule. For each suggested course, you
-                will see:
-              </p>
-              <ul className="space-y-2 text-sm text-charcoal">
-                <li className="flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                  <span>Exactly which subjects in your profile matched documented requirements</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                  <span>Any required subjects not yet in your profile or grades to review</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                  <span>Where institutions offering the same course disagree on requirements</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
-                  <span>The JAMB / UTME subject combinations documented for each school</span>
-                </li>
-              </ul>
+            <div className="space-y-4">
+              <div className="ap-card p-5 sm:p-7 space-y-4">
+                <span className="ap-badge-navy">Transparent matching</span>
+                <h2 className="text-xl font-extrabold text-navy">
+                  Enter your subjects and click &ldquo;Show possible pathways&rdquo;
+                </h2>
+                <p className="text-sm text-muted leading-relaxed">
+                  We compare your results against each school&apos;s own O&apos;Level requirements
+                  separately rather than assuming one universal rule. For each suggested course, you
+                  will see:
+                </p>
+                <ul className="space-y-2 text-sm text-charcoal">
+                  <li className="flex items-start gap-2">
+                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
+                    <span>Exactly which of your subjects matched each requirement</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
+                    <span>Any required subjects missing or grades worth reviewing</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
+                    <span>Where institutions offering the same course disagree</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Sparkles className="w-4 h-4 text-burgundy mt-0.5 shrink-0" />
+                    <span>JAMB / UTME subject combinations for every school</span>
+                  </li>
+                </ul>
+              </div>
+
+              <details className="ap-card p-5 group">
+                <summary className="cursor-pointer font-extrabold text-navy text-sm sm:text-base flex items-center justify-between gap-2 list-none">
+                  <span>Not sure what to study? Quick Subject-to-Field Guide</span>
+                  <ChevronDown className="w-4 h-4 text-burgundy shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                  <div className="p-3 rounded-xl bg-ground border border-border">
+                    <div className="font-bold text-navy mb-1">Medical &amp; Health Sciences</div>
+                    <p className="text-muted leading-relaxed">
+                      Strong in <strong>Biology, Chemistry, Physics</strong>? Explore Medicine,
+                      Nursing, Pharmacy, Medical Lab Science, or Dentistry.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-ground border border-border">
+                    <div className="font-bold text-navy mb-1">Engineering &amp; Technology</div>
+                    <p className="text-muted leading-relaxed">
+                      Strong in <strong>Mathematics, Physics, Further Maths</strong>? Explore
+                      Computer Science, Software, Mechanical, Civil, or Electrical Engineering.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-ground border border-border">
+                    <div className="font-bold text-navy mb-1">Business &amp; Finance</div>
+                    <p className="text-muted leading-relaxed">
+                      Strong in <strong>Economics, Accounting, Mathematics</strong>? Explore
+                      Accounting, Economics, Banking &amp; Finance, or Business Administration.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-ground border border-border">
+                    <div className="font-bold text-navy mb-1">Law, Media &amp; Humanities</div>
+                    <p className="text-muted leading-relaxed">
+                      Strong in <strong>Literature, Government, History, CRS/IRS</strong>? Explore
+                      Law, Mass Communication, International Relations, or Political Science.
+                    </p>
+                  </div>
+                </div>
+              </details>
             </div>
           )}
 
@@ -511,9 +550,22 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
                     </span>
                   ))}
                 </div>
+                {(() => {
+                  const strong = result.normalizedSubjects.filter((s) =>
+                    ["A1", "B2", "B3"].includes(s.grade)
+                  );
+                  if (strong.length === 0) return null;
+                  return (
+                    <div className="rounded-xl bg-burgundy-tint/55 border border-burgundy/20 px-3.5 py-2.5 text-xs text-charcoal">
+                      <strong className="text-burgundy">Your strongest subjects (A1–B3):</strong>{" "}
+                      {strong.map((s) => `${s.subject} (${s.grade})`).join(", ")}. Pathways that
+                      build directly on these strengths are highlighted below.
+                    </div>
+                  );
+                })()}
                 <p className="text-xs text-muted">
                   Evaluated {result.totalProgrammesEvaluated.toLocaleString()} institution-specific
-                  programme records. This is course discovery, not an admission check.
+                  programmes. This is course discovery, not an admission check.
                 </p>
               </div>
 
@@ -665,7 +717,7 @@ export function DiscoverPathwaysClient({ subjectOptions }: { subjectOptions: Sub
                                           .join(", ")}`
                                       : ev.creditCountNote ||
                                         ev.sourceLimitationNote ||
-                                        "Review brochure text"}
+                                        "Confirm details with school"}
                                   </div>
                                 </div>
                                 <Link

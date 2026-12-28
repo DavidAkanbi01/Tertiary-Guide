@@ -12,7 +12,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useShortlist } from "./ShortlistContext";
-import { VerificationBadge } from "./VerificationBadge";
 import { RevealOnScroll } from "./RevealOnScroll";
 
 interface Props {
@@ -76,7 +75,7 @@ export function InstitutionDetailClient({ institution, programmes }: Props) {
 
   return (
     <div>
-      <div className="bg-navy text-white py-8">
+      <div className="bg-navy text-white py-6 sm:py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <Link
             href="/institutions"
@@ -94,7 +93,7 @@ export function InstitutionDetailClient({ institution, programmes }: Props) {
                 <span>·</span>
                 <span className="font-mono">Code: {institution.code}</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold">{institution.name}</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold">{institution.name}</h1>
               <p className="text-sm text-white/80 inline-flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 shrink-0" />
                 {institution.location || institution.state}
@@ -191,10 +190,9 @@ export function InstitutionDetailClient({ institution, programmes }: Props) {
                         {p.course_name}
                       </Link>
                       <div className="text-xs text-muted">
-                        {p.faculty_name} · {p.qualification} · Session: {p.academic_session}
+                        {p.faculty_name} · {p.qualification}
                       </div>
                     </div>
-                    <VerificationBadge status={p.verification_status} />
                   </div>
 
                   {p.has_institution_override && (
@@ -212,8 +210,7 @@ export function InstitutionDetailClient({ institution, programmes }: Props) {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
-                  <span className="text-xs text-muted">Source: {p.source_filename}</span>
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                   <Link
                     href={`/programmes/${p.id}`}
                     className="text-sm font-bold text-navy hover:text-burgundy"

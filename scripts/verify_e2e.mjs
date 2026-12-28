@@ -26,12 +26,12 @@ async function run() {
     "/",
     "/courses",
     "/courses/computer-science",
+    "/courses/law",
     "/institutions",
     "/discover",
     "/compare",
     "/dashboard",
     "/about",
-    "/admin",
   ];
 
   for (const p of pages) {
@@ -40,10 +40,38 @@ async function run() {
     assert(res.status === 200, `GET ${p} -> HTTP ${res.status}`);
     assert(html.includes("Tertiary Guide"), `GET ${p} renders Tertiary Guide shell`);
     assert(
+      !html.includes("Extracted from brochure") && !html.includes("Source &amp; provenance"),
+      `GET ${p} does not expose extraction or provenance details`
+    );
+    assert(
+      !html.includes("Admin Dashboard"),
+      `GET ${p} does not expose Admin Dashboard link or sign-in`
+    );
+    assert(
       !html.toLowerCase().includes("application error: a client-side exception"),
       `GET ${p} has no runtime error boundary`
     );
   }
+
+  // 1b. Admin page removed from public access
+  const adminPageRes = await fetch(`${BASE}/admin`);
+  assert(adminPageRes.status === 404, `GET /admin returns HTTP 404 (got ${adminPageRes.status})`);
+
+  // 1c. Verify Law course ranking includes ABU Zaria
+  const lawRes = await fetch(`${BASE}/courses/law`);
+  const lawHtml = await lawRes.text();
+  assert(
+    lawHtml.includes("Ahmadu Bello University") && lawHtml.includes("Top Ranked"),
+    "GET /courses/law displays ranked top schools including ABU Zaria"
+  );
+
+  // 1d. Compare options API check
+  const optRes = await fetch(`${BASE}/api/compare?mode=options&courseSlug=law`);
+  const optData = await optRes.json();
+  assert(
+    optRes.status === 200 && Array.isArray(optData.options) && optData.options.length > 0,
+    `GET /api/compare?mode=options&courseSlug=law returned ${optData.options?.length ?? 0} schools`
+  );
 
   // 2. Course search & alias matching
   const accRes = await fetch(`${BASE}/api/courses?q=Accountancy`);
@@ -100,7 +128,12 @@ async function run() {
   if (sampleIds.length >= 2) {
     const progRes = await fetch(`${BASE}/programmes/${sampleIds[0]}`);
     const progHtml = await progRes.text();
-    assert(progRes.status === 200 && progHtml.includes("1. Course overview"), `GET /programmes/${sampleIds[0]} renders 8-section requirements`);
+    assert(
+      progRes.status === 200 &&
+        progHtml.includes("1. Course overview") &&
+        !progHtml.includes("8. Source"),
+      `GET /programmes/${sampleIds[0]} renders 7-section requirements without Source & provenance`
+    );
 
     const cmpRes = await fetch(`${BASE}/api/compare?ids=${sampleIds.join(",")}`);
     const cmpData = await cmpRes.json();

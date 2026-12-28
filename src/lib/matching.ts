@@ -254,7 +254,7 @@ export function evaluateInstitutionProgramme(
   let sourceLimitationNote: string | null = null;
   if (!hasStructuredClauses) {
     sourceLimitationNote =
-      "Documented O'Level text could not be cleanly mapped to individual subjects; review the institution's raw brochure text directly.";
+      "Documented O'Level text could not be cleanly mapped to individual subjects; review this institution's published requirements directly.";
   } else if (prog.verificationStatus === "Pending Review" || prog.verificationStatus === "Needs Correction") {
     sourceLimitationNote = `Record is marked '${prog.verificationStatus}' — confirm against the institution's latest official publication.`;
   }
@@ -267,13 +267,13 @@ export function evaluateInstitutionProgramme(
       (et) => !normalizedAccepted.includes(et.toUpperCase())
     );
     if (unmentioned.length > 0) {
-      examTypeNote = `Documented brochure lists ${prog.acceptedExams.join(", ")}; confirm whether ${unmentioned.join(", ")} is accepted by this institution.`;
+      examTypeNote = `Published requirements list ${prog.acceptedExams.join(", ")}; confirm whether ${unmentioned.join(", ")} is accepted by this institution.`;
     }
   }
 
   let sittingNote: string | null = null;
   if (prog.olevelMaxSittings && sittingsUsed > prog.olevelMaxSittings) {
-    sittingNote = `Documented brochure notes a maximum of ${prog.olevelMaxSittings} sitting(s), while your profile spans ${sittingsUsed} sittings.`;
+    sittingNote = `This institution notes a maximum of ${prog.olevelMaxSittings} sitting(s), while your profile spans ${sittingsUsed} sittings.`;
   }
 
   let creditCountNote: string | null = null;
@@ -548,7 +548,7 @@ export function matchStudentProfileToPathways(
       const firstMissing = best.missingSubjects[0] || best.missingChoiceGroups[0] || "required subject";
       statusLabel = `Subject to add: ${firstMissing}`;
     } else if (overallStatus === "incomplete_source") {
-      statusLabel = "Incomplete source requirement — review brochure";
+      statusLabel = "Confirm requirements directly with institution";
     }
 
     const matchedText = best.matchedSubjects
@@ -563,7 +563,7 @@ export function matchStudentProfileToPathways(
     } else if (overallStatus === "subjects_to_add") {
       whySuggested = `Your profile includes ${matchedText}, which aligns closely with documented requirements for this course; ${best.missingSubjects.concat(best.missingChoiceGroups).join(", ")} is not yet present in your entered results.`;
     } else {
-      whySuggested = `Source records for this course do not contain structured subject clauses; review the institution's original brochure text directly.`;
+      whySuggested = `Structured subject details are not fully available for this course; check each institution's published requirements directly.`;
     }
 
     // Detect institutional differences accurately
@@ -577,7 +577,7 @@ export function matchStudentProfileToPathways(
     } else if (distinctOlevelSummaries.size > 1 || distinctUtmeSummaries.size > 1 || overrideInstitutions > 0) {
       differencesAcrossInstitutions = `Requirements vary across ${evals.length} institutions (${overrideInstitutions} list institution-specific considerations, with ${distinctOlevelSummaries.size} distinct O'Level descriptions and ${distinctUtmeSummaries.size} UTME combinations). Compare schools before choosing.`;
     } else {
-      differencesAcrossInstitutions = `${evals.length} institutions share the same baseline brochure requirement; confirm any session-specific updates directly with each school.`;
+      differencesAcrossInstitutions = `${evals.length} institutions share the same baseline requirement; confirm any session-specific updates directly with each school.`;
     }
 
     // Summarize JAMB combination honestly
@@ -585,12 +585,17 @@ export function matchStudentProfileToPathways(
       new Set(
         evals
           .map((e) => e.utmeSubjectsText.split("|")[0].trim())
-          .filter((t) => t && t !== "Not in supplied documents")
+          .filter(
+            (t) =>
+              t &&
+              t !== "Not in supplied documents" &&
+              !t.toLowerCase().includes("confirm exact subject requirements")
+          )
       )
     );
     const jambCombinationSummary =
       utmeOptions.length === 0
-        ? "Not in supplied documents"
+        ? "Confirm directly with the institution"
         : utmeOptions.length === 1
         ? `Use of English + ${utmeOptions[0]}`
         : `Use of English + ${utmeOptions[0]} (varies at ${utmeOptions.length - 1} other variation${utmeOptions.length > 2 ? "s" : ""})`;

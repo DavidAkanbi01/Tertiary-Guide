@@ -72,12 +72,12 @@ export function InstitutionsDirectoryClient({
 
   return (
     <div>
-      <div className="bg-navy text-white py-8 sm:py-10">
+      <div className="bg-navy text-white py-6 sm:py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1">
             Nigerian Tertiary Institution Directory
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold">Find Institutions</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold">Find Institutions</h1>
           <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
             Browse Universities, Polytechnics, Monotechnics, Colleges of Education, and Innovation
             Enterprise Institutions by state, ownership, and category.
@@ -245,7 +245,7 @@ export function InstitutionsDirectoryClient({
                         {inst.programme_count} courses
                       </span>
                     </div>
-                    {inst.verification_status === "Pending Review" && (
+                    {inst.verification_status === "Verified" && (
                       <div className="pt-1">
                         <VerificationBadge status={inst.verification_status} />
                       </div>

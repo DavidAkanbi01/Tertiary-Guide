@@ -11,6 +11,10 @@ export interface CourseListItem {
   faculty_name: string;
   qualification: string;
   description: string;
+  duration_years: string;
+  competitiveness_level: string;
+  career_opportunities: string;
+  overview_summary: string;
   aliases: string[];
   institution_count: number;
 }
@@ -59,6 +63,9 @@ export interface ProgrammeDetail {
   cutoff_type: string | null;
   additional_notes: string;
   has_institution_override: boolean;
+  course_rank: number | null;
+  competitiveness_tier: string;
+  ranking_note: string;
   verification_status: string;
   source_id: number | null;
   source_filename: string;
@@ -167,7 +174,8 @@ export async function searchCourses(params: {
     ),
     db.queryAll<Omit<CourseListItem, "aliases"> & { aliases_json: string }>(
       `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
-              c.qualification, c.description, c.aliases_json,
+              c.qualification, c.description, c.duration_years, c.competitiveness_level,
+              c.career_opportunities, c.overview_summary, c.aliases_json,
               (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
        FROM courses c
        LEFT JOIN faculties f ON f.id = c.faculty_id
@@ -209,7 +217,8 @@ export async function getPopularCourses(limit = 10): Promise<CourseListItem[]> {
   const placeholders = preferredSlugs.map(() => "?").join(",");
   const rows = await db.queryAll<Omit<CourseListItem, "aliases"> & { aliases_json: string }>(
     `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
-            c.qualification, c.description, c.aliases_json,
+            c.qualification, c.description, c.duration_years, c.competitiveness_level,
+            c.career_opportunities, c.overview_summary, c.aliases_json,
             (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
      FROM courses c
      LEFT JOIN faculties f ON f.id = c.faculty_id
@@ -223,7 +232,8 @@ export async function getPopularCourses(limit = 10): Promise<CourseListItem[]> {
     const existingIds = new Set(rows.map((r) => Number(r.id)));
     const fallback = await db.queryAll<Omit<CourseListItem, "aliases"> & { aliases_json: string }>(
       `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
-              c.qualification, c.description, c.aliases_json,
+              c.qualification, c.description, c.duration_years, c.competitiveness_level,
+              c.career_opportunities, c.overview_summary, c.aliases_json,
               (SELECT COUNT(*) FROM institution_programmes ip WHERE ip.course_id = c.id) as institution_count
        FROM courses c
        LEFT JOIN faculties f ON f.id = c.faculty_id
@@ -258,10 +268,15 @@ export async function getCourseBySlug(
     faculty_name: string;
     qualification: string;
     description: string;
+    duration_years: string;
+    competitiveness_level: string;
+    career_opportunities: string;
+    overview_summary: string;
     aliases_json: string;
   }>(
     `SELECT c.id, c.name, c.slug, COALESCE(f.name, 'General') as faculty_name,
-            c.qualification, c.description, c.aliases_json
+            c.qualification, c.description, c.duration_years, c.competitiveness_level,
+            c.career_opportunities, c.overview_summary, c.aliases_json
      FROM courses c
      LEFT JOIN faculties f ON f.id = c.faculty_id
      WHERE c.slug = ?`,
@@ -299,6 +314,9 @@ export async function getCourseBySlug(
       utme_subjects_text: string;
       cutoff_mark: number | null;
       has_institution_override: number;
+      course_rank: number | null;
+      competitiveness_tier: string;
+      ranking_note: string;
       verification_status: string;
       institution_id: number;
       institution_name: string;
@@ -313,7 +331,8 @@ export async function getCourseBySlug(
       `SELECT ip.id, ip.published_title, ip.programme_type, ip.qualification,
               ip.academic_session, ip.olevel_min_credits, ip.olevel_max_sittings,
               ip.olevel_summary_text, ip.utme_subjects_text, ip.cutoff_mark,
-              ip.has_institution_override, ip.verification_status,
+              ip.has_institution_override, ip.course_rank, ip.competitiveness_tier,
+              ip.ranking_note, ip.verification_status,
               i.id as institution_id, i.name as institution_name, i.slug as institution_slug,
               i.code as institution_code, i.institution_type, i.ownership, i.state, i.location,
               COALESCE(s.document_filename, 'Not supplied') as source_filename
@@ -321,7 +340,9 @@ export async function getCourseBySlug(
        JOIN institutions i ON i.id = ip.institution_id
        LEFT JOIN sources s ON s.id = ip.source_id
        WHERE ${where.join(" AND ")}
-       ORDER BY ip.has_institution_override DESC,
+       ORDER BY CASE WHEN ip.course_rank IS NOT NULL THEN 0 ELSE 1 END,
+                ip.course_rank ASC,
+                ip.has_institution_override DESC,
                 CASE i.ownership WHEN 'Federal' THEN 1 WHEN 'State' THEN 2 WHEN 'Private' THEN 3 ELSE 4 END,
                 i.name ASC`,
       bind
@@ -359,6 +380,9 @@ export async function getCourseBySlug(
       olevel_min_credits: p.olevel_min_credits != null ? Number(p.olevel_min_credits) : null,
       olevel_max_sittings: p.olevel_max_sittings != null ? Number(p.olevel_max_sittings) : null,
       cutoff_mark: p.cutoff_mark != null ? Number(p.cutoff_mark) : null,
+      course_rank: p.course_rank != null ? Number(p.course_rank) : null,
+      competitiveness_tier: p.competitiveness_tier || "",
+      ranking_note: p.ranking_note || "",
       has_institution_override: Boolean(p.has_institution_override),
     })),
     availableStates: stateRows.map((r) => r.state),
@@ -427,6 +451,9 @@ export async function getProgrammeById(id: number): Promise<ProgrammeDetail | nu
     olevel_min_credits: row.olevel_min_credits != null ? Number(row.olevel_min_credits) : null,
     olevel_max_sittings: row.olevel_max_sittings != null ? Number(row.olevel_max_sittings) : null,
     cutoff_mark: row.cutoff_mark != null ? Number(row.cutoff_mark) : null,
+    course_rank: row.course_rank != null ? Number(row.course_rank) : null,
+    competitiveness_tier: row.competitiveness_tier || "",
+    ranking_note: row.ranking_note || "",
     source_id: row.source_id != null ? Number(row.source_id) : null,
     source_page: row.source_page != null ? Number(row.source_page) : null,
     source_page_end: row.source_page_end != null ? Number(row.source_page_end) : null,
@@ -440,6 +467,81 @@ export async function getProgrammeById(id: number): Promise<ProgrammeDetail | nu
 export async function getProgrammesByIds(ids: number[]): Promise<ProgrammeDetail[]> {
   const results = await Promise.all(ids.slice(0, 6).map((id) => getProgrammeById(id)));
   return results.filter((p): p is ProgrammeDetail => p !== null);
+}
+
+export interface CompareOptionItem {
+  id: number;
+  institution_name: string;
+  institution_code: string;
+  state: string;
+  ownership: string;
+  institution_type: string;
+  course_name: string;
+  course_slug: string;
+  course_rank: number | null;
+  competitiveness_tier: string;
+}
+
+export async function getCompareOptions(params: {
+  courseSlug?: string;
+  q?: string;
+  excludeIds?: number[];
+  limit?: number;
+}): Promise<CompareOptionItem[]> {
+  const db = await getDb();
+  const limit = Math.min(60, Math.max(1, params.limit || 40));
+  const where: string[] = [];
+  const bind: SqlParam[] = [];
+
+  if (params.courseSlug && params.courseSlug.trim()) {
+    where.push("c.slug = ?");
+    bind.push(params.courseSlug.trim());
+  }
+
+  if (params.q && params.q.trim()) {
+    const like = `%${params.q.trim().toLowerCase()}%`;
+    where.push(
+      "(LOWER(i.name) LIKE ? OR LOWER(i.code) LIKE ? OR LOWER(i.state) LIKE ? OR LOWER(c.name) LIKE ?)"
+    );
+    bind.push(like, like, like, like);
+  }
+
+  if (params.excludeIds && params.excludeIds.length > 0) {
+    const ph = params.excludeIds.map(() => "?").join(",");
+    where.push(`ip.id NOT IN (${ph})`);
+    bind.push(...params.excludeIds);
+  }
+
+  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+  const rows = await db.queryAll<CompareOptionItem>(
+    `SELECT ip.id,
+            i.name as institution_name,
+            i.code as institution_code,
+            i.state,
+            i.ownership,
+            i.institution_type,
+            c.name as course_name,
+            c.slug as course_slug,
+            ip.course_rank,
+            ip.competitiveness_tier
+     FROM institution_programmes ip
+     JOIN institutions i ON i.id = ip.institution_id
+     JOIN courses c ON c.id = ip.course_id
+     ${whereSql}
+     ORDER BY CASE WHEN ip.course_rank IS NOT NULL THEN 0 ELSE 1 END,
+              ip.course_rank ASC,
+              CASE i.ownership WHEN 'Federal' THEN 1 WHEN 'State' THEN 2 WHEN 'Private' THEN 3 ELSE 4 END,
+              i.name ASC
+     LIMIT ?`,
+    [...bind, limit]
+  );
+
+  return rows.map((r) => ({
+    ...r,
+    id: Number(r.id),
+    course_rank: r.course_rank != null ? Number(r.course_rank) : null,
+  }));
 }
 
 export async function searchInstitutions(params: {
@@ -556,6 +658,9 @@ export async function getInstitutionBySlug(slug: string) {
     olevel_min_credits: number | null;
     cutoff_mark: number | null;
     has_institution_override: number;
+    course_rank: number | null;
+    competitiveness_tier: string;
+    ranking_note: string;
     verification_status: string;
     course_name: string;
     course_slug: string;
@@ -564,6 +669,7 @@ export async function getInstitutionBySlug(slug: string) {
     `SELECT ip.id, ip.published_title, ip.faculty_name, ip.qualification,
             ip.academic_session, ip.utme_subjects_text, ip.olevel_summary_text,
             ip.olevel_min_credits, ip.cutoff_mark, ip.has_institution_override,
+            ip.course_rank, ip.competitiveness_tier, ip.ranking_note,
             ip.verification_status,
             c.name as course_name, c.slug as course_slug,
             COALESCE(s.document_filename, 'Not supplied') as source_filename
@@ -582,6 +688,9 @@ export async function getInstitutionBySlug(slug: string) {
       id: Number(p.id),
       olevel_min_credits: p.olevel_min_credits != null ? Number(p.olevel_min_credits) : null,
       cutoff_mark: p.cutoff_mark != null ? Number(p.cutoff_mark) : null,
+      course_rank: p.course_rank != null ? Number(p.course_rank) : null,
+      competitiveness_tier: p.competitiveness_tier || "",
+      ranking_note: p.ranking_note || "",
       has_institution_override: Boolean(p.has_institution_override),
     })),
   };

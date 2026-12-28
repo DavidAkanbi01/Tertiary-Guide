@@ -60,24 +60,24 @@ export default async function HomePage() {
   return (
     <div>
       {/* HERO SECTION */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          <div className="lg:col-span-7 space-y-5">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-burgundy-tint text-burgundy text-xs font-bold tracking-wider uppercase">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-10 pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
+          <div className="lg:col-span-7 space-y-4">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-burgundy-tint text-burgundy text-[11px] sm:text-xs font-bold tracking-wider uppercase">
               Course and Pathway Discovery for Nigeria
             </span>
 
-            <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight text-navy">
+            <h1 className="text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.18] tracking-tight text-navy">
               Discover <span className="text-burgundy">what you can study.</span> Understand{" "}
               <span className="text-burgundy">what you need.</span> Explore{" "}
               <span className="text-burgundy">where you can study.</span>
             </h1>
 
-            <p className="text-base sm:text-lg text-muted max-w-xl leading-relaxed">
+            <p className="text-sm sm:text-base text-muted max-w-xl leading-relaxed">
               Search {stats.totalCourses.toLocaleString()} courses across{" "}
-              {stats.totalInstitutions.toLocaleString()} Nigerian tertiary institutions for the
-              JAMB/UTME and O&apos;Level subjects each school documents — or enter your WAEC/NECO
-              results to explore possible academic pathways.
+              {stats.totalInstitutions.toLocaleString()} Nigerian tertiary institutions for JAMB/UTME
+              and O&apos;Level subject combinations — or enter your WAEC/NECO results to explore
+              possible academic pathways.
             </p>
 
             <HomeSearchBar
@@ -123,14 +123,13 @@ export default async function HomePage() {
 
               <div className="-mt-3 mx-3 bg-burgundy text-white rounded-2xl p-4 shadow-md border border-white/10">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-white/75">
-                  Institution-Specific Data
+                  School-by-School Clarity
                 </div>
                 <div className="text-sm font-bold mt-0.5">
-                  {stats.totalProgrammes.toLocaleString()} documented programme records
+                  {stats.totalProgrammes.toLocaleString()} institution-specific course guides
                 </div>
                 <div className="text-xs text-white/80 mt-0.5">
-                  {stats.withOverrides.toLocaleString()} include institution-specific waiver &amp;
-                  subject variations
+                  Compare top-ranked schools, competitiveness levels, and exact subject combinations
                 </div>
               </div>
             </div>
@@ -188,15 +187,15 @@ export default async function HomePage() {
           <div className="mt-6 ap-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-medium text-charcoal">
             <span className="inline-flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-burgundy" />
-              Sourced from official Nigerian admission brochures
+              Institution-specific UTME &amp; O&apos;Level guides
             </span>
             <span className="inline-flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-burgundy" />
-              Source document and verification status on every requirement
+              Top-ranked schools &amp; competitiveness indicators
             </span>
             <span className="inline-flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-burgundy" />
-              Possible pathways, never admission predictions or guarantees
+              Possible pathways, never admission guarantees
             </span>
           </div>
         </RevealOnScroll>
@@ -222,7 +221,7 @@ export default async function HomePage() {
             {
               num: "02",
               title: "Understand what you need",
-              desc: "Review JAMB subject combinations, WAEC/NECO subjects and grades, and institution-specific considerations with full source provenance.",
+              desc: "Review JAMB subject combinations, WAEC/NECO subjects and grades, competitiveness levels, and institution-specific considerations.",
             },
             {
               num: "03",
@@ -307,9 +306,9 @@ export default async function HomePage() {
                     </span>
                   </div>
                   <div className="py-2.5 flex justify-between gap-4">
-                    <span className="text-muted">Documented guidance</span>
+                    <span className="text-muted">Competitiveness</span>
                     <span className="inline-flex items-center gap-1 font-semibold text-navy">
-                      <CheckCircle2 className="w-4 h-4 text-burgundy" /> Source &amp; page cited
+                      <CheckCircle2 className="w-4 h-4 text-burgundy" /> Ranked schools highlighted
                     </span>
                   </div>
                 </div>
@@ -418,7 +417,7 @@ export default async function HomePage() {
               <p className="text-sm text-white/75 mt-2 max-w-lg flex items-center gap-4 flex-wrap">
                 <span className="inline-flex items-center gap-1.5">
                   <FileText className="w-4 h-4 text-burgundy-tint" />
-                  {stats.totalSources.toLocaleString()} source sections indexed
+                  {stats.totalInstitutions.toLocaleString()} institutions indexed
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Scale className="w-4 h-4 text-burgundy-tint" />

@@ -10,7 +10,6 @@ import {
   Trash2,
   ArrowRight,
   UserCheck,
-  ShieldCheck,
 } from "lucide-react";
 import type { AuthUser } from "@/lib/auth";
 import { useShortlist } from "./ShortlistContext";
@@ -68,9 +67,9 @@ export function StudentDashboardClient({ initialUser }: { initialUser: AuthUser 
 
   return (
     <div>
-      <div className="bg-navy text-white py-8">
+      <div className="bg-navy text-white py-6 sm:py-8">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <h1 className="text-3xl sm:text-4xl font-extrabold">My Dashboard</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold">My Dashboard</h1>
           <p className="text-sm sm:text-base text-white/80 mt-1">
             Optional. Search, pathway discovery, and local shortlists work without an account.
           </p>
@@ -89,11 +88,6 @@ export function StudentDashboardClient({ initialUser }: { initialUser: AuthUser 
                 <h2 className="text-xl font-extrabold text-navy">{user.name}</h2>
                 <p className="text-sm text-muted">{user.email}</p>
               </div>
-              {user.role === "admin" && (
-                <Link href="/admin" className="ap-btn-burgundy w-full text-sm">
-                  <ShieldCheck className="w-4 h-4" /> Open Admin Dashboard
-                </Link>
-              )}
               <button type="button" onClick={handleLogout} className="ap-btn-outline w-full text-sm">
                 <LogOut className="w-4 h-4" /> Sign out
               </button>

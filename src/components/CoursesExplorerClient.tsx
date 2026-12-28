@@ -71,12 +71,12 @@ export function CoursesExplorerClient({
   return (
     <div>
       {/* Navy Page Header */}
-      <div className="bg-navy text-white py-8 sm:py-10">
+      <div className="bg-navy text-white py-6 sm:py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1">
-            Journey A · I know what I want to study
+            I know what I want to study
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold">Explore Courses</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold">Explore Courses</h1>
           <p className="text-sm sm:text-base text-white/80 mt-2 max-w-2xl">
             Search by course name or common alternative names (for example, Accountancy for
             Accounting). Select a course to view every Nigerian institution offering it and compare
@@ -256,6 +256,21 @@ export function CoursesExplorerClient({
                         {course.institution_count}{" "}
                         {course.institution_count === 1 ? "institution" : "institutions"}
                       </span>
+                      {course.duration_years && (
+                        <span className="ap-badge-neutral text-xs">{course.duration_years}</span>
+                      )}
+                      {course.competitiveness_level && (
+                        <span
+                          className={`text-xs ${
+                            course.competitiveness_level === "Very High" ||
+                            course.competitiveness_level === "High"
+                              ? "ap-badge-burgundy"
+                              : "ap-badge-neutral"
+                          }`}
+                        >
+                          {course.competitiveness_level} demand
+                        </span>
+                      )}
                     </div>
 
                     {course.aliases.length > 0 && (

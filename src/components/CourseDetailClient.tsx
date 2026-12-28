@@ -9,9 +9,12 @@ import {
   GitCompareArrows,
   Search,
   Sparkles,
+  Trophy,
+  Clock,
+  Briefcase,
+  TrendingUp,
 } from "lucide-react";
 import { useShortlist } from "./ShortlistContext";
-import { VerificationBadge } from "./VerificationBadge";
 import { RevealOnScroll } from "./RevealOnScroll";
 
 interface CourseProgrammeItem {
@@ -26,6 +29,9 @@ interface CourseProgrammeItem {
   utme_subjects_text: string;
   cutoff_mark: number | null;
   has_institution_override: boolean;
+  course_rank: number | null;
+  competitiveness_tier: string;
+  ranking_note: string;
   verification_status: string;
   institution_id: number;
   institution_name: string;
@@ -46,6 +52,10 @@ interface Props {
     faculty_name: string;
     qualification: string;
     description: string;
+    duration_years: string;
+    competitiveness_level: string;
+    career_opportunities: string;
+    overview_summary: string;
     aliases: string[];
   };
   programmes: CourseProgrammeItem[];
@@ -64,13 +74,16 @@ export function CourseDetailClient({
   const [institutionType, setInstitutionType] = useState("all");
   const [stateFilter, setStateFilter] = useState("all");
   const [schoolSearch, setSchoolSearch] = useState("");
+  const [rankedOnly, setRankedOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
 
   const saved = isCourseSaved(course.id);
+  const rankedCount = programmes.filter((p) => p.course_rank !== null).length;
 
   const filtered = useMemo(() => {
     const q = schoolSearch.trim().toLowerCase();
     return programmes.filter((p) => {
+      if (rankedOnly && p.course_rank === null) return false;
       if (ownership !== "all" && p.ownership !== ownership) return false;
       if (institutionType !== "all" && p.institution_type !== institutionType) return false;
       if (stateFilter !== "all" && p.state !== stateFilter) return false;
@@ -84,14 +97,14 @@ export function CourseDetailClient({
       }
       return true;
     });
-  }, [programmes, ownership, institutionType, stateFilter, schoolSearch]);
+  }, [programmes, ownership, institutionType, stateFilter, schoolSearch, rankedOnly]);
 
   const overrideCount = programmes.filter((p) => p.has_institution_override).length;
 
   return (
     <div>
-      {/* Navy Course Banner matching Course search results.png */}
-      <div className="bg-navy text-white py-8">
+      {/* Navy Course Banner */}
+      <div className="bg-navy text-white py-6 sm:py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <Link
             href="/courses"
@@ -105,10 +118,10 @@ export function CourseDetailClient({
               <div className="text-xs font-semibold text-white/75 mb-1">
                 I know what I want to study · {course.faculty_name}
               </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold">{course.name}</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold">{course.name}</h1>
               {course.aliases.length > 0 && (
                 <p className="text-xs sm:text-sm text-white/75 mt-1.5">
-                  Also published as: {course.aliases.join(", ")}
+                  Also known as: {course.aliases.join(", ")}
                 </p>
               )}
             </div>
@@ -147,15 +160,59 @@ export function CourseDetailClient({
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {/* Course Snapshot Card */}
+        {(course.overview_summary ||
+          course.duration_years ||
+          course.competitiveness_level ||
+          course.career_opportunities) && (
+          <div className="ap-card p-5 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted mr-1">
+                Course Snapshot
+              </span>
+              {course.duration_years && (
+                <span className="ap-badge-navy text-xs">
+                  <Clock className="w-3.5 h-3.5" /> {course.duration_years}
+                </span>
+              )}
+              {course.competitiveness_level && (
+                <span className="ap-badge-burgundy text-xs">
+                  <TrendingUp className="w-3.5 h-3.5" /> Competitiveness:{" "}
+                  {course.competitiveness_level}
+                </span>
+              )}
+              {rankedCount > 0 && (
+                <span className="ap-badge-navy text-xs">
+                  <Trophy className="w-3.5 h-3.5" /> {rankedCount} top-ranked school
+                  {rankedCount === 1 ? "" : "s"} highlighted
+                </span>
+              )}
+            </div>
+            {course.overview_summary && (
+              <p className="text-sm text-charcoal leading-relaxed">{course.overview_summary}</p>
+            )}
+            {course.career_opportunities && (
+              <p className="text-xs sm:text-sm text-muted flex items-start gap-2">
+                <Briefcase className="w-4 h-4 text-navy shrink-0 mt-0.5" />
+                <span>
+                  <strong className="text-charcoal">Job opportunities in Nigeria:</strong>{" "}
+                  {course.career_opportunities}
+                </span>
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Institutional variation notice */}
-        <div className="rounded-2xl bg-burgundy-tint/70 border border-burgundy/20 px-4 py-3 text-sm text-burgundy">
-          <strong>Requirements vary by institution.</strong> Each card below links to that
-          institution&apos;s own documented UTME subjects, O&apos;Level requirements, and source
-          citation
+        <div className="rounded-2xl bg-burgundy-tint/70 border border-burgundy/20 px-4 py-3 text-xs sm:text-sm text-burgundy">
+          <strong>Requirements vary by institution.</strong> Each card below shows that
+          institution&apos;s own UTME subjects and O&apos;Level requirements
           {overrideCount > 0
-            ? ` (${overrideCount} institution${overrideCount === 1 ? "" : "s"} publish specific waiver or subject variations for this course).`
+            ? ` (${overrideCount} school${overrideCount === 1 ? "" : "s"} list specific waiver or subject variations).`
             : "."}
+          {rankedCount > 0 &&
+            " Rankings reflect national reputation, accreditation pedigree, and admissions demand for guidance — always confirm current requirements with the school."}
         </div>
 
         {/* Filter Bar matching Course search results.png */}
@@ -229,6 +286,23 @@ export function CourseDetailClient({
                 {own === "all" ? "All ownership" : own}
               </button>
             ))}
+            {rankedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRankedOnly((prev) => !prev);
+                  setVisibleCount(24);
+                }}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors ${
+                  rankedOnly
+                    ? "bg-burgundy text-white"
+                    : "bg-burgundy-tint text-burgundy hover:bg-burgundy hover:text-white"
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                Top Ranked Only ({rankedCount})
+              </button>
+            )}
           </div>
         </div>
 
@@ -262,6 +336,7 @@ export function CourseDetailClient({
                 setInstitutionType("all");
                 setStateFilter("all");
                 setSchoolSearch("");
+                setRankedOnly(false);
               }}
               className="ap-btn-outline text-sm"
             >
@@ -281,7 +356,7 @@ export function CourseDetailClient({
                         <div>
                           <Link
                             href={`/institutions/${p.institution_slug}`}
-                            className="text-lg font-extrabold text-navy hover:text-burgundy transition-colors"
+                            className="text-base sm:text-lg font-extrabold text-navy hover:text-burgundy transition-colors"
                           >
                             {p.institution_name}
                           </Link>
@@ -289,17 +364,36 @@ export function CourseDetailClient({
                             {p.ownership} · {p.state} · {p.institution_type} · {p.qualification}
                           </div>
                         </div>
-                        <VerificationBadge status={p.verification_status} />
+                        {p.course_rank !== null && (
+                          <span className="ap-badge-burgundy text-xs shrink-0 whitespace-nowrap">
+                            <Trophy className="w-3 h-3" /> #{p.course_rank} Top Ranked
+                          </span>
+                        )}
                       </div>
 
+                      {p.ranking_note && (
+                        <p className="text-xs text-navy/85 font-medium">{p.ranking_note}</p>
+                      )}
+
                       <div className="flex flex-wrap gap-1.5">
+                        {p.competitiveness_tier && (
+                          <span
+                            className={`text-xs ${
+                              p.competitiveness_tier === "Very Competitive"
+                                ? "ap-badge-burgundy"
+                                : "ap-badge-neutral"
+                            }`}
+                          >
+                            {p.competitiveness_tier}
+                          </span>
+                        )}
                         {p.cutoff_mark ? (
                           <span className="ap-badge-navy text-xs">
                             UTME cut-off {p.cutoff_mark} (info only)
                           </span>
                         ) : (
                           <span className="ap-badge-neutral text-xs">
-                            Cut-off: not in supplied documents
+                            Cut-off: check institution
                           </span>
                         )}
                         {p.olevel_min_credits && (

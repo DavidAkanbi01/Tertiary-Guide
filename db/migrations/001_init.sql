@@ -44,6 +44,10 @@ CREATE TABLE IF NOT EXISTS courses (
     qualification TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL DEFAULT '',
     aliases_json TEXT NOT NULL DEFAULT '[]',
+    duration_years TEXT NOT NULL DEFAULT '',
+    competitiveness_level TEXT NOT NULL DEFAULT '',
+    career_opportunities TEXT NOT NULL DEFAULT '',
+    overview_summary TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -81,6 +85,9 @@ CREATE TABLE IF NOT EXISTS institution_programmes (
     cutoff_type TEXT,
     additional_notes TEXT NOT NULL DEFAULT '',
     has_institution_override INTEGER NOT NULL DEFAULT 0,
+    course_rank INTEGER,
+    competitiveness_tier TEXT NOT NULL DEFAULT '',
+    ranking_note TEXT NOT NULL DEFAULT '',
     source_id INTEGER REFERENCES sources(id) ON DELETE SET NULL,
     verification_status TEXT NOT NULL DEFAULT 'Extracted',
     created_at TEXT NOT NULL,
@@ -173,6 +180,7 @@ CREATE INDEX IF NOT EXISTS idx_prog_course ON institution_programmes(course_id);
 CREATE INDEX IF NOT EXISTS idx_prog_inst ON institution_programmes(institution_id);
 CREATE INDEX IF NOT EXISTS idx_prog_verif ON institution_programmes(verification_status);
 CREATE INDEX IF NOT EXISTS idx_prog_override ON institution_programmes(has_institution_override);
+CREATE INDEX IF NOT EXISTS idx_prog_course_rank ON institution_programmes(course_id, course_rank);
 
 CREATE INDEX IF NOT EXISTS idx_utme_prog ON utme_requirements(institution_programme_id);
 CREATE INDEX IF NOT EXISTS idx_utme_subj ON utme_requirements(subject_name);

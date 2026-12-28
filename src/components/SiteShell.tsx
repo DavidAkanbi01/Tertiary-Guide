@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import {
   Home,
   BookOpen,
+  Building2,
   Compass,
   GitCompareArrows,
   Bookmark,
   X,
   ArrowRight,
-  ShieldCheck,
+  Mail,
   Sun,
   Moon,
 } from "lucide-react";
@@ -29,6 +30,7 @@ const DESKTOP_LINKS = [
 const MOBILE_LINKS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/courses", label: "Courses", icon: BookOpen },
+  { href: "/institutions", label: "Schools", icon: Building2 },
   { href: "/discover", label: "Pathways", icon: Compass },
   { href: "/compare", label: "Compare", icon: GitCompareArrows },
   { href: "/dashboard", label: "Saved", icon: Bookmark },
@@ -49,10 +51,10 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-ground text-charcoal">
       {/* Desktop & Mobile Top Navigation */}
       <header className="sticky top-0 z-40 bg-ground/95 backdrop-blur border-b border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 font-extrabold text-lg tracking-tight text-navy"
+            className="inline-flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight text-navy shrink-0"
           >
             <span className="w-2.5 h-2.5 rounded-full bg-burgundy inline-block" aria-hidden="true" />
             <span>Tertiary Guide</span>
@@ -80,36 +82,68 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-border bg-white text-navy hover:bg-navy-tint hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-border bg-white text-navy hover:bg-navy-tint hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <Link
               href="/dashboard"
-              className="whitespace-nowrap inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-navy text-white text-sm font-semibold hover:bg-navy-hover hover:-translate-y-0.5 hover:shadow-md transition-all"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[40px] px-3 sm:px-4 rounded-full bg-navy text-white text-xs sm:text-sm font-semibold hover:bg-navy-hover hover:-translate-y-0.5 hover:shadow-md transition-all"
             >
               <span>My Dashboard</span>
               {savedTotal > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-burgundy text-white text-xs font-bold">
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-burgundy text-white text-[11px] font-bold">
                   {savedTotal}
                 </span>
               )}
             </Link>
           </div>
         </div>
+
+        {/* Sleek Scrollable Mobile Sub-Nav (never overlapped by bottom badges) */}
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden border-t border-border/80 bg-ground/95 overflow-x-auto"
+        >
+          <div className="flex items-center gap-1 px-3 py-1.5 min-w-max">
+            {MOBILE_LINKS.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                    active
+                      ? "bg-navy text-white"
+                      : "text-charcoal hover:bg-navy-tint/60"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                  {item.href === "/dashboard" && savedTotal > 0 && (
+                    <span className="ml-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-burgundy text-white text-[10px] font-bold">
+                      {savedTotal}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 pb-24 md:pb-12">{children}</main>
+      <main className="flex-1 pb-14 md:pb-12">{children}</main>
 
       {/* Floating Compare Bar when user selects >= 1 school to compare */}
-      {compareIds.length > 0 && !pathname.startsWith("/compare") && !pathname.startsWith("/admin") && (
-        <div className="fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-lg">
+      {compareIds.length > 0 && !pathname.startsWith("/compare") && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-lg">
           <div className="bg-navy text-white rounded-2xl px-4 py-3 shadow-xl border border-white/10 flex items-center justify-between gap-3">
-            <div className="text-sm">
+            <div className="text-xs sm:text-sm">
               <span className="font-bold">{compareIds.length}</span>{" "}
               <span className="text-white/85">
-                {compareIds.length === 1 ? "institution selected" : "institutions selected"} for comparison
+                {compareIds.length === 1 ? "school selected" : "schools selected"} to compare
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -134,7 +168,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
       {/* Footer */}
       <footer className="bg-navy text-white mt-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-8 border-b border-white/15">
             <div className="md:col-span-2">
               <div className="inline-flex items-center gap-2 font-extrabold text-lg tracking-tight mb-3">
@@ -178,7 +212,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-white/60 mb-3">
-                Trust &amp; Governance
+                Trust &amp; Support
               </h3>
               <ul className="space-y-2 text-sm text-white/80">
                 <li>
@@ -192,10 +226,18 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/admin" className="inline-flex items-center gap-1.5 hover:text-white">
-                    <ShieldCheck className="w-4 h-4 text-burgundy-tint" />
-                    Admin Dashboard
+                  <Link href="/about#contact" className="hover:text-white">
+                    Contact &amp; Support
                   </Link>
+                </li>
+                <li>
+                  <a
+                    href="mailto:support@tertiaryguide.ng"
+                    className="inline-flex items-center gap-1.5 text-white/85 hover:text-white text-xs sm:text-sm"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-burgundy-tint shrink-0" />
+                    support@tertiaryguide.ng
+                  </a>
                 </li>
               </ul>
             </div>
@@ -212,34 +254,6 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-border"
-      >
-        <div className="grid grid-cols-5 h-16">
-          {MOBILE_LINKS.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`relative flex flex-col items-center justify-center gap-1 text-xs font-medium min-h-[44px] ${
-                  active ? "text-navy font-bold" : "text-muted"
-                }`}
-              >
-                {active && (
-                  <span className="absolute top-0 inset-x-2 h-0.5 bg-burgundy rounded-b" />
-                )}
-                <Icon className="w-5 h-5" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
     </div>
   );
 }
